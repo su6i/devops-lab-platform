@@ -1,0 +1,49 @@
+---
+# Harbor configuration template managed by Ansible.
+# Native HTTPS using devops.lab PKI wildcard certificate, Trivy enabled,
+# and Prometheus metrics exposed on port {{ harbor_metrics_port }}.
+
+hostname: {{ harbor_hostname }}
+
+http:
+  port: {{ harbor_http_port }}
+
+https:
+  port: {{ harbor_https_port }}
+  certificate: {{ harbor_ssl_cert }}
+  private_key: {{ harbor_ssl_key }}
+
+harbor_admin_password: {{ harbor_admin_password }}
+
+database:
+  password: {{ harbor_db_password }}
+  max_idle_conns: 100
+  max_open_conns: 900
+  ssl_mode: disable
+
+data_volume: {{ harbor_data_volume }}
+
+trivy:
+  ignore_unfixed: {{ harbor_trivy_ignore_unfixed | bool | lower }}
+  skip_update: {{ harbor_trivy_skip_update | bool | lower }}
+  offline_scan: {{ harbor_trivy_offline_scan | bool | lower }}
+  security_check: {{ harbor_trivy_security_check }}
+  insecure: false
+
+jobservice:
+  max_job_workers: {{ harbor_max_job_workers }}
+  logger_sweep_duration: 1
+
+log:
+  level: {{ harbor_log_level }}
+  local:
+    rotate_count: {{ harbor_log_rotate_count }}
+    rotate_size: {{ harbor_log_rotate_size }}
+    location: {{ harbor_log_dir }}
+
+metric:
+  enabled: {{ harbor_metrics_enabled | bool | lower }}
+  port: {{ harbor_metrics_port }}
+  path: {{ harbor_metrics_path }}
+
+_version: {{ harbor_config_version }}

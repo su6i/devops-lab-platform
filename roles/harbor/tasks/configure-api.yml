@@ -1,0 +1,129 @@
+---
+- name: Query existing Harbor projects
+  ansible.builtin.uri:
+    url: "{{ harbor_api_base_url }}/projects?page_size=100"
+    method: GET
+    url_username: "admin"
+    url_password: "{{ harbor_admin_password }}"
+    force_basic_auth: true
+    validate_certs: "{{ harbor_api_validate_certs }}"
+    status_code: 200
+  register: harbor_existing_projects
+  no_log: true
+  changed_when: false
+
+- name: Build list of existing Harbor project names
+  ansible.builtin.set_fact:
+    harbor_existing_project_names: "{{ harbor_existing_projects.json | default([]) | map(attribute='name') | list }}"
+
+- name: Create missing Harbor projects with Trivy scan-on-push and CVE gate
+  ansible.builtin.uri:
+    url: "{{ harbor_api_base_url }}/projects"
+    method: POST
+    url_username: "admin"
+    url_password: "{{ harbor_admin_password }}"
+    force_basic_auth: true
+    validate_certs: "{{ harbor_api_validate_certs }}"
+    body_format: json
+    body:
+      project_name: "{{ item.name }}"
+      public: "{{ item.public | bool }}"
+      metadata:
+        public: "{{ item.public | bool | lower }}"
+        auto_scan: "{{ item.auto_scan | string }}"
+        prevent_vul: "{{ item.prevent_vul | string }}"
+        severity: "{{ item.severity }}"
+        reuse_sys_cve_allowlist: "{{ item.reuse_sys_cve_allowlist | string }}"
+    status_code:
+      - 201
+  loop: "{{ harbor_projects }}"
+  loop_control:
+    label: "{{ item.name }}"
+  when: item.name not in harbor_existing_project_names
+  no_log: true
+  changed_when: true
+
+- name: Refresh Harbor project list for policy convergence
+  ansible.builtin.uri:
+    url: "{{ harbor_api_base_url }}/projects?page_size=100"
+    method: GET
+    url_username: "admin"
+    url_password: "{{ harbor_admin_password }}"
+    force_basic_auth: true
+    validate_certs: "{{ harbor_api_validate_certs }}"
+    status_code: 200
+  register: harbor_projects_after_create
+  no_log: true
+  changed_when: false
+
+- name: Enforce scan-on-push and CVE deployment gate on existing projects
+  ansible.builtin.uri:
+    url: "{{ harbor_api_base_url }}/projects/{{ (harbor_projects_after_create.json | selectattr('name', 'equalto', item.name) | first).project_id }}"
+    method: PUT
+    url_username: "admin"
+    url_password: "{{ harbor_admin_password }}"
+    force_basic_auth: true
+    validate_certs: "{{ harbor_api_validate_certs }}"
+    body_format: json
+    body:
+      metadata:
+        public: "{{ item.public | bool | lower }}"
+        auto_scan: "{{ item.auto_scan | string }}"
+        prevent_vul: "{{ item.prevent_vul | string }}"
+        severity: "{{ item.severity }}"
+        reuse_sys_cve_allowlist: "{{ item.reuse_sys_cve_allowlist | string }}"
+    status_code: 200
+  loop: "{{ harbor_projects }}"
+  loop_control:
+    label: "{{ item.name }}"
+  when:
+    - item.name in harbor_existing_project_names
+    - >-
+      ((harbor_projects_after_create.json | selectattr('name', 'equalto', item.name) | first).metadata.auto_scan | default('false') | string) != (item.auto_scan | string)
+      or ((harbor_projects_after_create.json | selectattr('name', 'equalto', item.name) | first).metadata.prevent_vul | default('false') | string) != (item.prevent_vul | string)
+      or ((harbor_projects_after_create.json | selectattr('name', 'equalto', item.name) | first).metadata.severity | default('')) != item.severity
+  no_log: true
+  changed_when: true
+
+- name: Query existing Harbor system robot accounts
+  ansible.builtin.uri:
+    url: "{{ harbor_api_base_url }}/robots?page_size=100"
+    method: GET
+    url_username: "admin"
+    url_password: "{{ harbor_admin_password }}"
+    force_basic_auth: true
+    validate_certs: "{{ harbor_api_validate_certs }}"
+    status_code: 200
+  register: harbor_existing_robots
+  no_log: true
+  changed_when: false
+
+- name: Build list of existing Harbor robot account names
+  ansible.builtin.set_fact:
+    harbor_existing_robot_names: "{{ harbor_existing_robots.json | default([]) | map(attribute='name') | list }}"
+
+- name: Create missing least-privilege Harbor robot accounts
+  ansible.builtin.uri:
+    url: "{{ harbor_api_base_url }}/robots"
+    method: POST
+    url_username: "admin"
+    url_password: "{{ harbor_admin_password }}"
+    force_basic_auth: true
+    validate_certs: "{{ harbor_api_validate_certs }}"
+    body_format: json
+    body:
+      name: "{{ item.name }}"
+      description: "{{ item.description }}"
+      duration: "{{ item.duration }}"
+      level: "{{ item.level }}"
+      permissions: "{{ item.permissions }}"
+    status_code: 201
+  loop: "{{ harbor_robot_accounts }}"
+  loop_control:
+    label: "{{ item.name }}"
+  when:
+    - item.name not in harbor_existing_robot_names
+    - ('robot$' ~ item.name) not in harbor_existing_robot_names
+  register: harbor_created_robots
+  no_log: true
+  changed_when: true

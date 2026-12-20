@@ -1,0 +1,15 @@
+---
+- name: Reconfigure Harbor
+  ansible.builtin.command:
+    cmd: >-
+      {{ harbor_install_dir }}/harbor/prepare
+      {% if harbor_trivy_enabled | bool %}--with-trivy{% endif %}
+    chdir: "{{ harbor_install_dir }}/harbor"
+  changed_when: true
+  notify: Restart Harbor
+
+- name: Restart Harbor
+  ansible.builtin.command:
+    cmd: "docker compose -f {{ harbor_install_dir }}/harbor/docker-compose.yml up -d"
+    chdir: "{{ harbor_install_dir }}/harbor"
+  changed_when: true

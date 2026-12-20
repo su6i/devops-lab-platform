@@ -1,0 +1,118 @@
+---
+- name: Validate Harbor vault secrets are defined
+  ansible.builtin.assert:
+    that:
+      - harbor_admin_password is defined
+      - harbor_admin_password | length > 0
+      - harbor_db_password is defined
+      - harbor_db_password | length > 0
+    fail_msg: "vault_harbor_admin_password and vault_harbor_db_password must be defined in Ansible Vault."
+  no_log: true
+
+- name: Check Harbor TLS certificate and private key exist
+  ansible.builtin.stat:
+    path: "{{ item }}"
+  loop:
+    - "{{ harbor_ssl_cert }}"
+    - "{{ harbor_ssl_key }}"
+  register: harbor_tls_stats
+
+- name: Fail if Harbor TLS certificate or private key is missing
+  ansible.builtin.assert:
+    that:
+      - item.stat.exists
+    fail_msg: "Required TLS file missing: {{ item.item }}. Run distribute_certs before harbor."
+  loop: "{{ harbor_tls_stats.results }}"
+  loop_control:
+    label: "{{ item.item }}"
+
+- name: Ensure Harbor directories exist
+  ansible.builtin.file:
+    path: "{{ item.path }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "{{ item.mode }}"
+  loop:
+    - path: "{{ harbor_install_dir }}"
+      mode: "0755"
+    - path: "{{ harbor_data_volume }}"
+      mode: "0755"
+    - path: "{{ harbor_log_dir }}"
+      mode: "0755"
+    - path: "{{ harbor_download_dir }}"
+      mode: "0755"
+
+- name: Check if Harbor installer is already extracted
+  ansible.builtin.stat:
+    path: "{{ harbor_install_dir }}/harbor/install.sh"
+  register: harbor_installer_script
+
+- name: Download Harbor offline installer archive
+  ansible.builtin.get_url:
+    url: "{{ harbor_download_url }}"
+    dest: "{{ harbor_download_dir }}/harbor-offline-installer-v{{ harbor_version }}.tgz"
+    mode: "0644"
+    timeout: 300
+  when: not harbor_installer_script.stat.exists
+
+- name: Extract Harbor offline installer archive
+  ansible.builtin.unarchive:
+    src: "{{ harbor_download_dir }}/harbor-offline-installer-v{{ harbor_version }}.tgz"
+    dest: "{{ harbor_install_dir }}"
+    remote_src: true
+    creates: "{{ harbor_install_dir }}/harbor/install.sh"
+    mode: "0755"
+  when: not harbor_installer_script.stat.exists
+
+- name: Render Harbor configuration file
+  ansible.builtin.template:
+    src: harbor.yml.j2
+    dest: "{{ harbor_install_dir }}/harbor/harbor.yml"
+    owner: root
+    group: root
+    mode: "0600"
+  no_log: true
+  notify: Reconfigure Harbor
+
+- name: Check if Harbor docker-compose stack is already generated
+  ansible.builtin.stat:
+    path: "{{ harbor_install_dir }}/harbor/docker-compose.yml"
+  register: harbor_compose_file
+
+- name: Install Harbor with Trivy vulnerability scanner
+  ansible.builtin.command:
+    cmd: "{{ harbor_install_dir }}/harbor/install.sh --with-trivy"
+    chdir: "{{ harbor_install_dir }}/harbor"
+  when:
+    - harbor_trivy_enabled | bool
+    - not harbor_compose_file.stat.exists
+  changed_when: true
+
+- name: Install Harbor without Trivy scanner
+  ansible.builtin.command:
+    cmd: "{{ harbor_install_dir }}/harbor/install.sh"
+    chdir: "{{ harbor_install_dir }}/harbor"
+  when:
+    - not (harbor_trivy_enabled | bool)
+    - not harbor_compose_file.stat.exists
+  changed_when: true
+
+- name: Flush handlers before Harbor API configuration
+  ansible.builtin.meta: flush_handlers
+
+- name: Wait for Harbor HTTPS API to become healthy
+  ansible.builtin.uri:
+    url: "{{ harbor_api_base_url }}/health"
+    method: GET
+    validate_certs: "{{ harbor_api_validate_certs }}"
+    status_code: 200
+  register: harbor_health_result
+  until: harbor_health_result.status == 200
+  retries: "{{ harbor_health_retries }}"
+  delay: "{{ harbor_health_delay }}"
+  changed_when: false
+
+- name: Configure Harbor projects and robot accounts via REST API
+  ansible.builtin.include_tasks: configure-api.yml
+  when: harbor_configure_api | bool

@@ -1,0 +1,8 @@
+---
+- name: Deploy Harbor container registry and Trivy vulnerability scanner
+  hosts: harbor
+  become: true
+  gather_facts: true
+
+  roles:
+    - role: harbor

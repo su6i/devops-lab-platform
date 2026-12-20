@@ -1,0 +1,93 @@
+---
+# Default variables for the Harbor registry and Trivy vulnerability scanner role.
+
+harbor_version: "{{ versions.harbor | default('2.12.2', true) }}"
+harbor_config_version: "2.12.0"
+
+harbor_hostname: "{{ harbor.hostname | default('harbor.' ~ lab_domain | default('devops.lab')) }}"
+harbor_http_port: 80
+harbor_https_port: 443
+
+harbor_ssl_cert: "{{ distribute_certs_dest_dir | default('/etc/ssl/devops-lab') }}/fullchain.pem"
+harbor_ssl_key: "{{ distribute_certs_dest_dir | default('/etc/ssl/devops-lab') }}/wildcard.key"
+harbor_root_ca: "{{ distribute_certs_dest_dir | default('/etc/ssl/devops-lab') }}/root-ca.crt"
+
+harbor_install_dir: "/opt/harbor"
+harbor_data_volume: "/data/harbor"
+harbor_log_dir: "/var/log/harbor"
+harbor_download_dir: "/tmp/harbor-install"
+harbor_download_url: "https://github.com/goharbor/harbor/releases/download/v{{ harbor_version }}/harbor-offline-installer-v{{ harbor_version }}.tgz"
+
+harbor_admin_password: "{{ vault_harbor_admin_password }}"
+harbor_db_password: "{{ vault_harbor_db_password }}"
+
+harbor_trivy_enabled: "{{ harbor.trivy_enabled | default(true) }}"
+harbor_trivy_ignore_unfixed: false
+harbor_trivy_skip_update: false
+harbor_trivy_offline_scan: false
+harbor_trivy_security_check: "vuln"
+
+harbor_max_job_workers: 10
+harbor_log_level: "info"
+harbor_log_rotate_count: 50
+harbor_log_rotate_size: "200M"
+
+harbor_metrics_enabled: true
+harbor_metrics_port: 8001
+harbor_metrics_path: "/metrics"
+
+harbor_api_base_url: "https://{{ harbor_hostname }}/api/v2.0"
+harbor_api_validate_certs: true
+harbor_configure_api: true
+harbor_health_retries: 30
+harbor_health_delay: 10
+
+harbor_projects:
+  - name: "dev"
+    public: false
+    auto_scan: "true"
+    prevent_vul: "true"
+    severity: "high"
+    reuse_sys_cve_allowlist: "true"
+  - name: "prod"
+    public: false
+    auto_scan: "true"
+    prevent_vul: "true"
+    severity: "high"
+    reuse_sys_cve_allowlist: "true"
+
+harbor_robot_accounts:
+  - name: "gitlab-ci-push"
+    description: "GitLab CI push and pull robot account for dev and prod projects"
+    duration: -1
+    level: "system"
+    permissions:
+      - kind: "project"
+        namespace: "dev"
+        access:
+          - resource: "repository"
+            action: "push"
+          - resource: "repository"
+            action: "pull"
+      - kind: "project"
+        namespace: "prod"
+        access:
+          - resource: "repository"
+            action: "push"
+          - resource: "repository"
+            action: "pull"
+  - name: "swarm-pull-only"
+    description: "Docker Swarm read-only pull robot account for dev and prod projects"
+    duration: -1
+    level: "system"
+    permissions:
+      - kind: "project"
+        namespace: "dev"
+        access:
+          - resource: "repository"
+            action: "pull"
+      - kind: "project"
+        namespace: "prod"
+        access:
+          - resource: "repository"
+            action: "pull"
