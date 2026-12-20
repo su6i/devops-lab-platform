@@ -1,0 +1,104 @@
+---
+- name: Deploy demo-app stack to Docker Swarm using immutable digest
+  hosts: swarm_managers[0]
+  become: true
+  gather_facts: true
+
+  vars:
+    app_name: "{{ app.name | default('demo-app') }}"
+    app_env: "dev"
+    app_stack_name: "{{ app_name }}-{{ app_env }}"
+    app_stack_dir: "/opt/stacks/{{ app_stack_name }}"
+    app_container_port: "{{ app.container_port | default(8000) }}"
+    app_health_path: "{{ app.health_path | default('/health') }}"
+    app_hostname: "{{ app.environments[app_env].hostname | default('app-' ~ app_env ~ '.' ~ (lab_domain | default('devops.lab'))) }}"
+    app_backend_alias: "{{ app.environments[app_env].backend_alias | default('demo-' ~ app_env) }}"
+    app_replicas: "{{ app.environments[app_env].replicas | default(1) }}"
+    app_overlay_network: "{{ app.environments[app_env].overlay_name | default('app-' ~ app_env ~ '_net') }}"
+    app_health_url: "https://{{ app_hostname }}{{ app_health_path }}"
+    app_health_validate_certs: true
+    app_health_retries: 12
+    app_health_delay: 5
+    harbor_registry: "{{ harbor.hostname | default('harbor.' ~ (lab_domain | default('devops.lab'))) }}"
+    harbor_pull_user: "{{ vault_harbor_swarm_pull_user | default('') }}"
+    harbor_pull_token: "{{ vault_harbor_swarm_pull_token | default('') }}"
+
+  tasks:
+    - name: Validate app_image is defined and uses an immutable digest or explicit non-latest tag
+      ansible.builtin.assert:
+        that:
+          - app_image is defined
+          - app_image | length > 0
+          - >-
+            ('@sha256:' in app_image) or
+            (
+              (app_image.split('/')[-1] is search(':')) and
+              (not app_image.endswith(':latest'))
+            )
+        fail_msg: >-
+          app_image must be specified as an immutable @sha256:<digest> reference
+          or an explicit non-latest tag (for example harbor.devops.lab/dev/demo-app:<sha>).
+        success_msg: "Validated app_image reference."
+
+    - name: Log into Harbor registry with pull-only robot account
+      ansible.builtin.command:
+        argv:
+          - docker
+          - login
+          - "{{ harbor_registry }}"
+          - --username
+          - "{{ harbor_pull_user }}"
+          - --password-stdin
+        stdin: "{{ harbor_pull_token }}"
+      when:
+        - harbor_pull_user | length > 0
+        - harbor_pull_token | length > 0
+      changed_when: false
+      no_log: true
+
+    - name: Ensure stack deployment directory exists
+      ansible.builtin.file:
+        path: "{{ app_stack_dir }}"
+        state: directory
+        owner: root
+        group: root
+        mode: "0750"
+
+    - name: Render demo-app Docker Swarm stack file
+      ansible.builtin.template:
+        src: demo-app-stack.yml.j2
+        dest: "{{ app_stack_dir }}/docker-stack.yml"
+        owner: root
+        group: root
+        mode: "0640"
+
+    - name: Deploy demo-app stack to Docker Swarm with registry authentication
+      ansible.builtin.command:
+        argv:
+          - docker
+          - stack
+          - deploy
+          - --with-registry-auth
+          - --prune
+          - --compose-file
+          - "{{ app_stack_dir }}/docker-stack.yml"
+          - "{{ app_stack_name }}"
+      register: deploy_app_result
+      changed_when: >-
+        'Creating' in deploy_app_result.stdout or
+        'Updating' in deploy_app_result.stdout or
+        'Removing' in deploy_app_result.stdout
+
+    - name: Verify demo-app health endpoint responds HTTP 200
+      ansible.builtin.uri:
+        url: "{{ app_health_url }}"
+        method: GET
+        status_code: 200
+        return_content: true
+        validate_certs: "{{ app_health_validate_certs }}"
+      register: deploy_app_health
+      until: >-
+        deploy_app_health.status == 200 and
+        (deploy_app_health.json.status | default('')) == 'ok'
+      retries: "{{ app_health_retries }}"
+      delay: "{{ app_health_delay }}"

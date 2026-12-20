@@ -1,0 +1,41 @@
+---
+services:
+  {{ app_name }}:
+    image: "{{ app_image }}"
+    environment:
+      APP_NAME: "{{ app_name }}"
+      APP_ENV: "{{ app_env }}"
+      APP_HOST: "0.0.0.0"
+      APP_PORT: "{{ app_container_port }}"
+    networks:
+      {{ app_overlay_network }}:
+        aliases:
+          - "{{ app_backend_alias }}"
+    healthcheck:
+      test:
+        - "CMD"
+        - "python"
+        - "-c"
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:{{ app_container_port }}{{ app_health_path }}', timeout=3).read()"
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    deploy:
+      mode: replicated
+      replicas: {{ app_replicas }}
+      restart_policy:
+        condition: on-failure
+      update_config:
+        parallelism: 1
+        delay: 10s
+        order: start-first
+        failure_action: rollback
+      rollback_config:
+        parallelism: 1
+        delay: 10s
+        order: stop-first
+
+networks:
+  {{ app_overlay_network }}:
+    external: true

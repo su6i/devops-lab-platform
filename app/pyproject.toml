@@ -1,0 +1,31 @@
+[project]
+name = "demo-app"
+version = "0.1.0"
+description = "Demo Python web service with health and Prometheus metrics endpoints for devops-lab-pki"
+requires-python = ">=3.12"
+dependencies = [
+    "flask>=3.1,<4",
+    "gunicorn>=23.0,<24",
+    "prometheus-client>=0.21,<1",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.3,<9",
+    "ruff>=0.9,<1",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-q"
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "S"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*.py" = ["S101"]
