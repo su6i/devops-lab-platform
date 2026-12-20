@@ -1,4 +1,4 @@
-# devops-lab-pki MCP Server
+# devops-lab-platform MCP Server
 
 Read-safe stdio JSON-RPC 2.0 Model Context Protocol (MCP) server for inspecting and operating the `devops.lab` infrastructure repository with AI assistants.
 

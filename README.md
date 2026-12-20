@@ -1,119 +1,50 @@
-# devops-lab-pki
+# devops-lab-platform
 
-Infrastructure-as-code repository for an internal DevOps platform under the `devops.lab` domain. The platform integrates a two-tier ECDSA PKI, internal DNS/NTP, a Harbor container registry with Trivy vulnerability gating, GitLab CE with CI runners, a Docker Swarm cluster behind Traefik TLS ingress, and Prometheus/Grafana observability.
+**A self-hosted, zero-trust DevOps platform built completely as code.** From cryptographic identity and automated vulnerability gating to CI/CD, high-availability container orchestration, monitoring, and AI-assisted operations, every layer is reproducible and audited.
 
-![CI](https://img.shields.io/badge/CI-GitHub%20Actions-blue)
+![CI](https://img.shields.io/badge/CI-GitHub%20Actions%20(%20uv%20)-blue)
 ![IaC](https://img.shields.io/badge/IaC-Ansible-black)
 ![Auth](https://img.shields.io/badge/SSH-ecdsa--sk%20(FIDO2)-green)
 ![Secrets](https://img.shields.io/badge/Secrets-Ansible%20Vault-orange)
+![Security](https://img.shields.io/badge/Registry%20Gate-Trivy%20CVE-red)
 
-## Architecture Overview
+## How It Works
 
 ```mermaid
 flowchart LR
-  subgraph Control["Control & Core Services"]
-    infra["infra (10.2.1.20)\nDNS / NTP / Ansible"]
-    rootca["pki-root (10.2.1.25)\nOffline Root CA"]
-    intca["pki-intermediate (10.2.1.21)\nIntermediate CA"]
-    harbor["harbor (10.2.1.22)\nHarbor + Trivy Gate"]
-    gitlab["gitlab (10.2.1.23)\nGitLab CE"]
-    runner["runner01 (10.2.1.24)\nGitLab Runner"]
-  end
-
-  subgraph Swarm["Docker Swarm Cluster"]
-    mgr["swarm-manager01..03\n(10.2.1.30-32)"]
-    wrk["swarm-worker01..03\n(10.2.1.33-35)\nTraefik Ingress"]
-    obs["Prometheus + Grafana\nObservability Stack"]
-  end
-
-  rootca -. "Signs Intermediate CA" .-> intca
-  intca --> harbor
-  intca --> gitlab
-  intca --> wrk
-  gitlab --> runner
-  runner --> harbor
-  harbor --> wrk
-  mgr --> wrk
-  wrk --> obs
+  dev["Developer\n(Hardware Key)"] -->|"Git Push"| gl["GitLab CE\n(CI/CD Pipeline)"]
+  gl -->|"Build & Scan"| hb["Harbor Registry\n(Trivy CVE Gate)"]
+  hb -->|"Verified Image"| sw["Docker Swarm\n(Traefik HTTPS)"]
+  sw --> obs["Prometheus & Grafana\n(Live Dashboards & Alerts)"]
+  pki["Two-Tier PKI\n(Offline Root CA)"] -.->|"Trusted TLS"| gl
+  pki -.->|"Trusted TLS"| hb
+  pki -.->|"Trusted TLS"| sw
+  pki -.->|"Trusted TLS"| obs
 ```
 
-For the full IP/port matrix, TLS trust chain, CVE policy, and Architecture Decision Records, see [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+## What This Platform Demonstrates
 
-## Key Design Decisions
+- **Zero-Trust PKI Across Every Device:** An offline Root CA signs an online Intermediate CA, issuing trusted HTTPS certificates automatically to Linux servers, macOS, Windows, major browsers (Safari, Chrome, Chromium, Brave, Edge, Firefox), and Docker.
+- **Hardware-Backed SSH (`ecdsa-sk`):** Logins require a physical FIDO2 security key touch. Passwords and direct root access are turned off everywhere.
+- **Automated Security Gating (Trivy):** Every container image is scanned for known vulnerabilities on push. Images with `HIGH` or `CRITICAL` issues are blocked before they can reach production.
+- **Self-Hosted GitLab CI/CD:** Code changes build, test, scan, and deploy automatically through a private GitLab server and dedicated runner.
+- **Resilient Hosting & HTTPS Ingress:** A six-node Docker Swarm cluster runs workloads behind Traefik with automatic TLS termination and rolling updates.
+- **Built-In Observability:** Prometheus collects host, container, and traffic metrics while Grafana turns them into live dashboards and proactive expiry/health alerts.
+- **AI Operations MCP Server:** A read-safe Model Context Protocol server lets AI assistants inspect inventory, read runbooks, probe service health, and plan dry-run changes without risking destructive commands.
 
-- **SSH Authentication (`ecdsa-sk`):** FIDO2 hardware-backed SSH keys (`ecdsa-sk`) replace standard software `ed25519` keys across all managed hosts. Password authentication and direct root login are disabled.
-- **Secrets Management:** Runtime credentials and tokens are excluded from Git and managed with Ansible Vault (`ansible-vault`). Local defaults are documented in [.env.example](.env.example).
-- **Container Security Gate:** Harbor runs Trivy scanning on push and enforces a configurable severity gate (`HIGH,CRITICAL`) before images are pulled into Docker Swarm.
-- **Observability:** Prometheus scrapes node, Docker, Traefik, and application metrics; Grafana provides dashboards and alerting backed by internal TLS certificates.
-- **MCP Server:** A read-safe stdio Model Context Protocol (MCP) server under [mcp/](mcp/README.md) exposes inventory, playbook, runbook, TCP health probe, and dry-run Ansible command planning tools to AI assistants.
+## Explore the Documentation
 
-## Repository Layout
+- **Technical Deep Dive:** [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — full IP/port matrix, TLS trust chain, Quickstart CLI commands, repository layout, `uv` setup, CI details, multi-OS/browser CA trust matrix, and Architecture Decision Records (ADRs).
+- **Client Workstation Trust Guide:** [docs/runbooks/client-ca-trust.md](docs/runbooks/client-ca-trust.md) — setup for macOS, Windows, Linux, Chrome, Brave, Edge, Firefox, and Docker Desktop.
+- **Operational Runbooks:** [Certificate Rotation](docs/runbooks/cert-rotation.md) · [Backup & Restore](docs/runbooks/backup-restore.md) · [Hardware SSH Setup](docs/runbooks/ecdsa-sk-ssh-setup.md) · [Troubleshooting](docs/runbooks/troubleshooting.md)
+- **MCP Server:** [mcp/README.md](mcp/README.md)
 
-```text
-.
-├── .github/workflows/ci.yml   # GitHub Actions: yamllint, ansible-lint, shellcheck, gitleaks, pytest
-├── docs/ARCHITECTURE.md       # Single source of truth architecture and ADRs
-├── mcp/                       # Stdio MCP server for safe AI-assisted lab operations
-├── inventories/
-│   ├── lab/                   # Proxmox / physical lab inventory (10.2.1.20-40)
-│   └── vagrant/               # Local Vagrant test inventory (192.168.56.20-40)
-├── playbooks/site.yml         # Tagged master orchestration playbook
-├── ansible.cfg                # Ansible defaults and SSH pipelining config
-├── .ansible-lint              # Production profile Ansible lint config
-├── .yamllint.yml              # Strict YAML lint config
-├── .env.example               # Placeholder environment variables (no secrets)
-├── CHANGELOG.md               # Release and change history
-└── CLAUDE.md                  # Generic agent bootloader (no project data)
-```
+## Team & Contributors
 
-## Two-Person Collaboration Split
+This platform is built as a two-person engineering collaboration across Core Security and Platform Delivery:
 
-| Track | Primary Scope | Owned Components |
-| --- | --- | --- |
-| Track A -- Core & Security | Network foundation, identity, trust chain | `infra` (DNS/NTP), `pki-root`, `pki-intermediate`, `ecdsa-sk` SSH hardening, Ansible Vault policies, `harbor` + Trivy gate |
-| Track B -- Platform & Delivery | CI/CD, runtime orchestration, observability | `gitlab`, `runner01`, `swarm` cluster, `traefik` ingress, Prometheus/Grafana stack, demo app, `mcp/` server |
-
-Both tracks share pull-request review duties on `playbooks/site.yml`, inventory contracts, and `docs/ARCHITECTURE.md`.
-
-## Quickstart
-
-### Prerequisites
-
-- `ansible-core` and `ansible-lint`
-- `yamllint`
-- FIDO2 hardware security key with an `ecdsa-sk` SSH key pair (`ssh-keygen -t ecdsa-sk`)
-- Local `.env` copied from `.env.example` (do not commit `.env`)
-
-### 1. Local Validation (Vagrant Inventory)
-
-```bash
-cp .env.example .env
-ansible-inventory -i inventories/vagrant/hosts.ini --list
-ansible-playbook -i inventories/vagrant/hosts.ini playbooks/site.yml --syntax-check
-ansible-playbook -i inventories/vagrant/hosts.ini playbooks/site.yml --check --tags common,dns,ntp
-```
-
-### 2. Lab Deployment (Proxmox / `devops.lab`)
-
-Ensure your hardware security key is connected and your SSH agent has the `ecdsa-sk` key loaded before running playbooks against `inventories/lab/hosts.ini`:
-
-```bash
-ssh-add ~/.ssh/id_ecdsa_sk
-ansible-playbook -i inventories/lab/hosts.ini playbooks/site.yml --tags common,dns,ntp,pki
-ansible-playbook -i inventories/lab/hosts.ini playbooks/site.yml --tags harbor,gitlab,swarm,traefik,monitoring
-```
-
-When Ansible Vault encrypted variable files are present, pass `--ask-vault-pass` or configure `vault_password_file` in `ansible.cfg` pointing to an untracked `.vault_pass` file.
-
-## CI Checks
-
-GitHub Actions (`.github/workflows/ci.yml`) runs on pushes and pull requests to `main`:
-
-- `yamllint -c .yamllint.yml .`
-- `ansible-lint -c .ansible-lint playbooks/`
-- `shellcheck` on any `.sh` files
-- `gitleaks` full-history secret scan
-- `pytest` when `app/tests` or `mcp/tests` exist
+- **Amir Shirali Pour** (`@su6i`) — Core infrastructure, PKI & trust automation, security hardening, and platform architecture
+- **Nedder Belbia** — Platform delivery, CI/CD, orchestration, and observability
 
 ## License
 

@@ -24,3 +24,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Local Vagrant lab configuration (`vagrant/Vagrantfile`, `vagrant/README.md`) supporting `light` and `full` profiles on `libvirt` and `virtualbox`.
 - Operational runbooks (`docs/runbooks/cert-rotation.md`, `docs/runbooks/backup-restore.md`, `docs/runbooks/troubleshooting.md`, `docs/runbooks/ecdsa-sk-ssh-setup.md`).
 - Read-safe stdio MCP server (`mcp/server.py`, `mcp/pyproject.toml`, `mcp/tests/test_server.py`, `mcp/README.md`) exposing `list_inventory`, `list_playbooks`, `list_runbooks`, `read_runbook`, `check_service_health`, and `plan_ansible_run` tools.
+- Multi-OS, browser, and Docker CA trust automation: extended `roles/trust_ca/` with optional Linux browser trust (`trust_ca_configure_browsers`, Firefox `policies.json`, Chrome/Chromium/Brave/Edge `~/.pki/nssdb` via `certutil`), added `roles/trust_ca_desktop/` for macOS and Windows workstations (including Firefox policies and Docker Desktop inheritance), added `playbooks/trust-ca-desktop.yml`, and documented all platforms in `docs/runbooks/client-ca-trust.md`.
+
+### Changed
+
+- Renamed project references from `devops-lab-pki` to `devops-lab-platform` across documentation.
+- Migrated all GitHub Actions Python lint jobs (`yamllint`, `ansible-lint`) to `astral-sh/setup-uv@v5` and `uvx`.
+- Rewrote `README.md` to be concise, visual, and accessible to recruiters and non-technical readers; moved deep technical Quickstart, repo tree, `uv` prerequisites, CI details, and multi-OS CA trust matrix into `docs/ARCHITECTURE.md`.
