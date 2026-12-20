@@ -1,0 +1,62 @@
+---
+global:
+  scrape_interval: "{{ monitoring_scrape_interval }}"
+  evaluation_interval: "{{ monitoring_evaluation_interval }}"
+
+rule_files:
+  - "/etc/prometheus/alerts.yml"
+
+scrape_configs:
+  - job_name: "prometheus"
+    static_configs:
+      - targets:
+          - "127.0.0.1:{{ monitoring_prometheus_port }}"
+
+  - job_name: "traefik"
+    static_configs:
+      - targets:
+          - "tasks.traefik_traefik:{{ monitoring_traefik_metrics_port }}"
+
+  - job_name: "docker-daemon"
+    static_configs:
+      - targets:
+{% for host in monitoring_swarm_hosts %}
+          - "{{ host }}.{{ monitoring_domain }}:{{ monitoring_docker_metrics_port }}"
+{% endfor %}
+
+  - job_name: "node-exporter"
+    dns_sd_configs:
+      - names:
+          - "tasks.{{ monitoring_stack_name }}_node-exporter"
+        type: "A"
+        port: {{ monitoring_node_exporter_port }}
+    static_configs:
+      - targets:
+{% for target in monitoring_static_node_targets %}
+          - "{{ target }}"
+{% endfor %}
+
+  - job_name: "cadvisor"
+    dns_sd_configs:
+      - names:
+          - "tasks.{{ monitoring_stack_name }}_cadvisor"
+        type: "A"
+        port: {{ monitoring_cadvisor_port }}
+
+  - job_name: "harbor"
+    metrics_path: "/metrics"
+    static_configs:
+      - targets:
+          - "{{ monitoring_harbor_hostname }}:{{ monitoring_harbor_metrics_port }}"
+
+  - job_name: "gitlab"
+    metrics_path: "/metrics"
+    static_configs:
+      - targets:
+          - "{{ monitoring_gitlab_hostname }}:{{ monitoring_gitlab_metrics_port }}"
+
+  - job_name: "demo-app"
+    metrics_path: "{{ monitoring_demo_app_metrics_path }}"
+    static_configs:
+      - targets:
+          - "{{ monitoring_demo_app_target }}"

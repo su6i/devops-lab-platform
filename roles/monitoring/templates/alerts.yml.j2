@@ -1,0 +1,50 @@
+---
+groups:
+  - name: devops_lab_host_alerts
+    rules:
+      - alert: HostDown
+        expr: up == 0
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Target {{ '{{' }} $labels.instance {{ '}}' }} is down"
+          description: "Prometheus job {{ '{{' }} $labels.job {{ '}}' }} has been unreachable for more than 2 minutes."
+
+      - alert: HighCpuUsage
+        expr: 100 - (avg by (instance) (rate(node_cpu_seconds_total{mode="idle"}[5m])) * 100) > 85
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High CPU usage on {{ '{{' }} $labels.instance {{ '}}' }}"
+          description: "CPU utilization has exceeded 85% for more than 5 minutes."
+
+      - alert: HighDiskUsage
+        expr: (1 - (node_filesystem_avail_bytes{fstype!~"tmpfs|overlay|squashfs"} / node_filesystem_size_bytes{fstype!~"tmpfs|overlay|squashfs"})) * 100 > 85
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High disk usage on {{ '{{' }} $labels.instance {{ '}}' }} ({{ '{{' }} $labels.mountpoint {{ '}}' }})"
+          description: "Disk utilization has exceeded 85% for more than 5 minutes."
+
+  - name: devops_lab_tls_and_service_alerts
+    rules:
+      - alert: TlsCertificateExpiringSoon
+        expr: (probe_ssl_earliest_cert_expiry - time()) / 86400 < {{ monitoring_cert_expiry_warning_days }}
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "TLS certificate expiring soon for {{ '{{' }} $labels.instance {{ '}}' }}"
+          description: "Certificate expires in fewer than {{ monitoring_cert_expiry_warning_days }} days."
+
+      - alert: ServiceReplicaDown
+        expr: (traefik_service_requests_total == 0) and (up{job="demo-app"} == 0)
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Application replica unavailable for {{ '{{' }} $labels.instance {{ '}}' }}"
+          description: "A monitored service replica is down or failing health checks."

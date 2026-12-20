@@ -1,0 +1,5 @@
+---
+- name: Reload monitoring stack
+  ansible.builtin.command:
+    cmd: "docker stack deploy --prune -c {{ monitoring_install_dir }}/monitoring-stack.yml {{ monitoring_stack_name }}"
+  changed_when: true

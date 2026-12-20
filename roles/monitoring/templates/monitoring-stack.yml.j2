@@ -1,0 +1,105 @@
+---
+services:
+  prometheus:
+    image: "{{ monitoring_prometheus_image }}"
+    command:
+      - "--config.file=/etc/prometheus/prometheus.yml"
+      - "--storage.tsdb.path=/prometheus"
+      - "--storage.tsdb.retention.time={{ monitoring_retention_days }}d"
+      - "--web.enable-lifecycle"
+    volumes:
+      - "{{ monitoring_prometheus_dir }}/prometheus.yml:/etc/prometheus/prometheus.yml:ro"
+      - "{{ monitoring_prometheus_dir }}/alerts.yml:/etc/prometheus/alerts.yml:ro"
+      - prometheus_data:/prometheus
+    networks:
+      - "{{ monitoring_network }}"
+      - "{{ monitoring_app_dev_network }}"
+    deploy:
+      mode: replicated
+      replicas: 1
+      placement:
+        constraints:
+          - "{{ monitoring_prometheus_placement_constraint }}"
+      restart_policy:
+        condition: on-failure
+      labels:
+        - "traefik.enable=true"
+        - "traefik.docker.network={{ monitoring_network }}"
+        - "traefik.http.routers.prometheus.rule=Host(`{{ monitoring_prometheus_hostname }}`)"
+        - "traefik.http.routers.prometheus.entrypoints=websecure"
+        - "traefik.http.routers.prometheus.tls=true"
+        - "traefik.http.services.prometheus.loadbalancer.server.port={{ monitoring_prometheus_port }}"
+
+  grafana:
+    image: "{{ monitoring_grafana_image }}"
+    environment:
+      GF_SECURITY_ADMIN_USER: "{{ monitoring_grafana_admin_user }}"
+      GF_SECURITY_ADMIN_PASSWORD__FILE: "/run/secrets/{{ monitoring_grafana_secret_name }}"
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_SERVER_ROOT_URL: "https://{{ monitoring_grafana_hostname }}"
+    secrets:
+      - "{{ monitoring_grafana_secret_name }}"
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - "{{ monitoring_grafana_datasources_dir }}:/etc/grafana/provisioning/datasources:ro"
+      - "{{ monitoring_grafana_dashboards_dir }}:/etc/grafana/provisioning/dashboards:ro"
+      - "{{ monitoring_grafana_dashboard_files_dir }}:/var/lib/grafana/dashboards:ro"
+    networks:
+      - "{{ monitoring_network }}"
+    deploy:
+      mode: replicated
+      replicas: 1
+      placement:
+        constraints:
+          - "{{ monitoring_grafana_placement_constraint }}"
+      restart_policy:
+        condition: on-failure
+      labels:
+        - "traefik.enable=true"
+        - "traefik.docker.network={{ monitoring_network }}"
+        - "traefik.http.routers.grafana.rule=Host(`{{ monitoring_grafana_hostname }}`)"
+        - "traefik.http.routers.grafana.entrypoints=websecure"
+        - "traefik.http.routers.grafana.tls=true"
+        - "traefik.http.services.grafana.loadbalancer.server.port={{ monitoring_grafana_port }}"
+
+  node-exporter:
+    image: "{{ monitoring_node_exporter_image }}"
+    command:
+      - "--path.rootfs=/host"
+    volumes:
+      - /:/host:ro,rslave
+    networks:
+      - "{{ monitoring_network }}"
+    deploy:
+      mode: global
+      restart_policy:
+        condition: on-failure
+
+  cadvisor:
+    image: "{{ monitoring_cadvisor_image }}"
+    volumes:
+      - /:/rootfs:ro
+      - /var/run:/var/run:ro
+      - /sys:/sys:ro
+      - /var/lib/docker/:/var/lib/docker:ro
+      - /dev/disk/:/dev/disk:ro
+    networks:
+      - "{{ monitoring_network }}"
+    deploy:
+      mode: global
+      restart_policy:
+        condition: on-failure
+
+secrets:
+  {{ monitoring_grafana_secret_name }}:
+    external: true
+
+volumes:
+  prometheus_data:
+  grafana_data:
+
+networks:
+  {{ monitoring_network }}:
+    external: true
+  {{ monitoring_app_dev_network }}:
+    external: true

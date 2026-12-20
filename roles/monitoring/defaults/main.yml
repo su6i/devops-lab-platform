@@ -1,0 +1,64 @@
+---
+# Default variables for the Prometheus, Grafana, Node Exporter, and cAdvisor monitoring role.
+
+monitoring_stack_name: "monitoring"
+monitoring_install_dir: "/opt/monitoring"
+monitoring_prometheus_dir: "{{ monitoring_install_dir }}/prometheus"
+monitoring_grafana_dir: "{{ monitoring_install_dir }}/grafana"
+monitoring_grafana_provisioning_dir: "{{ monitoring_grafana_dir }}/provisioning"
+monitoring_grafana_datasources_dir: "{{ monitoring_grafana_provisioning_dir }}/datasources"
+monitoring_grafana_dashboards_dir: "{{ monitoring_grafana_provisioning_dir }}/dashboards"
+monitoring_grafana_dashboard_files_dir: "{{ monitoring_grafana_dir }}/dashboards"
+
+monitoring_domain: "{{ lab_domain | default('devops.lab') }}"
+monitoring_network: "monitoring_net"
+monitoring_app_dev_network: "{{ app.environments.dev.overlay_name | default('app-dev_net') }}"
+
+# Container images (override via group_vars for air-gapped or pinned registries).
+monitoring_prometheus_image: "prom/prometheus:v2.55.1"
+monitoring_grafana_image: "grafana/grafana-oss:11.4.0"
+monitoring_node_exporter_image: "prom/node-exporter:v1.8.2"
+monitoring_cadvisor_image: "gcr.io/cadvisor/cadvisor:v0.51.0"
+
+# Exposed hostnames (via Traefik HTTPS ingress).
+monitoring_prometheus_hostname: "{{ monitoring.prometheus_hostname | default('prometheus.' ~ monitoring_domain) }}"
+monitoring_grafana_hostname: "{{ monitoring.grafana_hostname | default('grafana.' ~ monitoring_domain) }}"
+
+# Prometheus tuning.
+monitoring_scrape_interval: "{{ monitoring.scrape_interval | default('15s') }}"
+monitoring_evaluation_interval: "15s"
+monitoring_retention_days: "{{ monitoring.retention_days | default(15) }}"
+monitoring_prometheus_port: 9090
+monitoring_grafana_port: 3000
+monitoring_node_exporter_port: 9100
+monitoring_cadvisor_port: 8080
+
+# Grafana credentials (provided via Ansible Vault; never commit plaintext secrets).
+monitoring_grafana_admin_user: "admin"
+monitoring_grafana_admin_password: "{{ vault_grafana_admin_password }}"
+monitoring_grafana_secret_name: "grafana_admin_password"
+
+# Scrape target definitions.
+monitoring_traefik_metrics_port: 8082
+monitoring_docker_metrics_port: 9323
+monitoring_harbor_hostname: "{{ harbor.hostname | default('harbor.' ~ monitoring_domain) }}"
+monitoring_harbor_metrics_port: 8001
+monitoring_gitlab_hostname: "{{ gitlab.hostname | default('gitlab.' ~ monitoring_domain) }}"
+monitoring_gitlab_metrics_port: 9090
+monitoring_demo_app_target: "{{ app.environments.dev.backend_alias | default('demo-dev') }}:{{ app.container_port | default(8000) }}"
+monitoring_demo_app_metrics_path: "/metrics"
+
+# Host lists for scrape targets (derived from inventory groups when available).
+monitoring_swarm_hosts: "{{ groups['swarm'] | default(['swarm-manager01', 'swarm-worker01']) }}"
+monitoring_static_node_targets:
+  - "infra.{{ monitoring_domain }}:{{ monitoring_node_exporter_port }}"
+  - "pki.{{ monitoring_domain }}:{{ monitoring_node_exporter_port }}"
+  - "{{ monitoring_harbor_hostname }}:{{ monitoring_node_exporter_port }}"
+  - "{{ monitoring_gitlab_hostname }}:{{ monitoring_node_exporter_port }}"
+
+# TLS certificate expiry alert threshold (days).
+monitoring_cert_expiry_warning_days: 15
+
+# Placement constraints for stateful/singleton monitoring services.
+monitoring_prometheus_placement_constraint: "node.role == manager"
+monitoring_grafana_placement_constraint: "node.role == manager"

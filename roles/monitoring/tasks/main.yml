@@ -1,0 +1,106 @@
+---
+- name: Validate required Grafana admin password variable is defined
+  ansible.builtin.assert:
+    that:
+      - monitoring_grafana_admin_password is defined
+      - monitoring_grafana_admin_password | string | length > 0
+    fail_msg: "vault_grafana_admin_password must be defined and non-empty in Ansible Vault."
+  no_log: true
+
+- name: Ensure monitoring configuration directories exist
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+  loop:
+    - "{{ monitoring_install_dir }}"
+    - "{{ monitoring_prometheus_dir }}"
+    - "{{ monitoring_grafana_dir }}"
+    - "{{ monitoring_grafana_provisioning_dir }}"
+    - "{{ monitoring_grafana_datasources_dir }}"
+    - "{{ monitoring_grafana_dashboards_dir }}"
+    - "{{ monitoring_grafana_dashboard_files_dir }}"
+
+- name: Check if Grafana admin password Docker secret exists
+  ansible.builtin.command:
+    cmd: "docker secret inspect {{ monitoring_grafana_secret_name }}"
+  register: monitoring_grafana_secret_inspect
+  changed_when: false
+  failed_when: false
+
+- name: Create Grafana admin password Docker secret
+  ansible.builtin.command:
+    cmd: "docker secret create {{ monitoring_grafana_secret_name }} -"
+    stdin: "{{ monitoring_grafana_admin_password }}"
+  when: monitoring_grafana_secret_inspect.rc != 0
+  changed_when: true
+  no_log: true
+
+- name: Render Prometheus scrape configuration
+  ansible.builtin.template:
+    src: prometheus.yml.j2
+    dest: "{{ monitoring_prometheus_dir }}/prometheus.yml"
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Reload monitoring stack
+
+- name: Render Prometheus alert rules
+  ansible.builtin.template:
+    src: alerts.yml.j2
+    dest: "{{ monitoring_prometheus_dir }}/alerts.yml"
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Reload monitoring stack
+
+- name: Render Grafana Prometheus datasource provisioning
+  ansible.builtin.template:
+    src: grafana-datasource.yml.j2
+    dest: "{{ monitoring_grafana_datasources_dir }}/prometheus.yml"
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Reload monitoring stack
+
+- name: Render Grafana dashboard provider provisioning
+  ansible.builtin.template:
+    src: grafana-dashboards.yml.j2
+    dest: "{{ monitoring_grafana_dashboards_dir }}/dashboards.yml"
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Reload monitoring stack
+
+- name: Copy DevOps Lab overview Grafana dashboard
+  ansible.builtin.copy:
+    src: dashboards/devops-lab-overview.json
+    dest: "{{ monitoring_grafana_dashboard_files_dir }}/devops-lab-overview.json"
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Reload monitoring stack
+
+- name: Render monitoring Docker Swarm stack definition
+  ansible.builtin.template:
+    src: monitoring-stack.yml.j2
+    dest: "{{ monitoring_install_dir }}/monitoring-stack.yml"
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Reload monitoring stack
+
+- name: Check if monitoring Swarm stack is already deployed
+  ansible.builtin.command:
+    cmd: "docker stack services {{ monitoring_stack_name }}"
+  register: monitoring_stack_state
+  changed_when: false
+  failed_when: false
+
+- name: Deploy monitoring stack to Docker Swarm
+  ansible.builtin.command:
+    cmd: "docker stack deploy --prune -c {{ monitoring_install_dir }}/monitoring-stack.yml {{ monitoring_stack_name }}"
+  when: monitoring_stack_state.rc != 0
+  changed_when: true

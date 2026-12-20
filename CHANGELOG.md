@@ -19,3 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - GitHub Actions CI workflow (`.github/workflows/ci.yml`) running `yamllint`, `ansible-lint`, `shellcheck`, `gitleaks`, and conditional `pytest`.
 - Project documentation: `README.md` and `docs/ARCHITECTURE.md` (including ADRs, IP/port matrix, TLS/PKI trust chain, `ecdsa-sk` auth, Harbor+Trivy CVE gate, and observability design).
 - Demo application (`app/`) with Flask `/`, `/health`, and Prometheus `/metrics` endpoints, `uv` project config (`app/pyproject.toml`, `app/uv.lock`), pytest unit tests (`app/tests/test_app.py`), multi-stage non-root `app/Dockerfile`, GitLab CI/CD pipeline (`app/.gitlab-ci.yml`) with Trivy `CRITICAL,HIGH` gate, and Docker Swarm digest-based deploy playbook (`playbooks/deploy-app.yml`, `playbooks/templates/demo-app-stack.yml.j2`).
+- Monitoring stack role (`roles/monitoring/`) with Prometheus, Grafana, Node Exporter, cAdvisor, alert rules, provisioned overview dashboard JSON, and Traefik HTTPS exposure (`grafana.devops.lab`, `prometheus.devops.lab`).
+- Monitoring deployment playbook (`playbooks/monitoring.yml`) and backup/restore playbook (`playbooks/backup-restore.yml`) for PKI, Harbor, and GitLab with `backup` and `restore` tags.
+- Local Vagrant lab configuration (`vagrant/Vagrantfile`, `vagrant/README.md`) supporting `light` and `full` profiles on `libvirt` and `virtualbox`.
+- Operational runbooks (`docs/runbooks/cert-rotation.md`, `docs/runbooks/backup-restore.md`, `docs/runbooks/troubleshooting.md`, `docs/runbooks/ecdsa-sk-ssh-setup.md`).
