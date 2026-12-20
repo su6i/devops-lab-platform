@@ -14,3 +14,11 @@ trust_ca_docker_certs_dir: "/opt/docker/certs"
 # Provide local paths at runtime (never commit wildcard.key to Git)
 trust_ca_fullchain_src: ""
 trust_ca_wildcard_key_src: ""
+
+# Linux desktop browser trust (keep false on headless servers)
+trust_ca_configure_browsers: false
+trust_ca_browser_cert_nickname: "DevOps Lab Root CA"
+trust_ca_firefox_policies_dir: "/etc/firefox/policies"
+# Optional explicit list of local desktop users whose ~/.pki/nssdb should be updated.
+# When empty, defaults to SUDO_USER (or the connected user if non-root).
+trust_ca_browser_users: []

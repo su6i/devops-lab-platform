@@ -69,6 +69,156 @@
   notify: Update ca trust redhat
   when: ansible_facts['os_family'] == "RedHat"
 
+- name: Set installed Root CA path for browser trust integration
+  ansible.builtin.set_fact:
+    trust_ca_installed_cert_path: >-
+      {{
+        (trust_ca_system_dir ~ '/' ~ trust_ca_cert_name)
+        if ansible_facts['os_family'] == 'Debian'
+        else (
+          ('/etc/ca-certificates/trust-source/anchors/' ~ trust_ca_cert_name)
+          if ansible_facts['os_family'] == 'Archlinux'
+          else ('/etc/pki/ca-trust/source/anchors/' ~ trust_ca_cert_name)
+        )
+      }}
+  when: trust_ca_configure_browsers | bool
+
+- name: Ensure Firefox enterprise policy directory exists
+  ansible.builtin.file:
+    path: "{{ trust_ca_firefox_policies_dir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+  when: trust_ca_configure_browsers | bool
+
+- name: Configure Firefox enterprise policy to trust DevOps Lab Root CA
+  ansible.builtin.template:
+    src: firefox-policies.json.j2
+    dest: "{{ trust_ca_firefox_policies_dir }}/policies.json"
+    owner: root
+    group: root
+    mode: "0644"
+  when: trust_ca_configure_browsers | bool
+
+- name: Install NSS certutil tooling on Debian/Ubuntu
+  ansible.builtin.apt:
+    name:
+      - libnss3-tools
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+  when:
+    - trust_ca_configure_browsers | bool
+    - ansible_facts['os_family'] == "Debian"
+
+- name: Install NSS certutil tooling on Fedora/RHEL
+  ansible.builtin.dnf:
+    name:
+      - nss-tools
+    state: present
+  when:
+    - trust_ca_configure_browsers | bool
+    - ansible_facts['os_family'] == "RedHat"
+
+- name: Install NSS certutil tooling on Arch Linux
+  ansible.builtin.package:
+    name:
+      - nss
+    state: present
+  when:
+    - trust_ca_configure_browsers | bool
+    - ansible_facts['os_family'] == "Archlinux"
+
+- name: Resolve target desktop users for Chrome/Chromium/Brave/Edge NSS trust
+  ansible.builtin.set_fact:
+    trust_ca_effective_browser_users: >-
+      {{
+        trust_ca_browser_users
+        if (trust_ca_browser_users | default([]) | length > 0)
+        else (
+          [ansible_facts['env']['SUDO_USER']]
+          if (ansible_facts['env']['SUDO_USER'] | default('') | length > 0)
+          else (
+            [ansible_facts['user_id']]
+            if (ansible_facts['user_id'] | default('root')) != 'root'
+            else []
+          )
+        )
+      }}
+  when: trust_ca_configure_browsers | bool
+
+- name: Ensure ~/.pki/nssdb directory exists for Linux Chromium-based browsers
+  ansible.builtin.file:
+    path: "/home/{{ item }}/.pki/nssdb"
+    state: directory
+    owner: "{{ item }}"
+    group: "{{ item }}"
+    mode: "0700"
+  loop: "{{ trust_ca_effective_browser_users | default([]) }}"
+  when: trust_ca_configure_browsers | bool
+
+- name: Check if NSS certificate database is initialized
+  ansible.builtin.stat:
+    path: "/home/{{ item }}/.pki/nssdb/cert9.db"
+  loop: "{{ trust_ca_effective_browser_users | default([]) }}"
+  register: trust_ca_nssdb_stat
+  when: trust_ca_configure_browsers | bool
+
+- name: Initialize NSS certificate database when missing
+  ansible.builtin.command:
+    argv:
+      - certutil
+      - -N
+      - --empty-password
+      - -d
+      - "sql:/home/{{ item.item }}/.pki/nssdb"
+  become: true
+  become_user: "{{ item.item }}"
+  loop: "{{ trust_ca_nssdb_stat.results | default([]) }}"
+  when:
+    - trust_ca_configure_browsers | bool
+    - not (item.stat.exists | default(false))
+  changed_when: true
+
+- name: Check if DevOps Lab Root CA is already trusted in NSS database
+  ansible.builtin.command:
+    argv:
+      - certutil
+      - -L
+      - -d
+      - "sql:/home/{{ item }}/.pki/nssdb"
+      - -n
+      - "{{ trust_ca_browser_cert_nickname }}"
+  become: true
+  become_user: "{{ item }}"
+  loop: "{{ trust_ca_effective_browser_users | default([]) }}"
+  register: trust_ca_nss_check
+  changed_when: false
+  failed_when: false
+  when: trust_ca_configure_browsers | bool
+
+- name: Import DevOps Lab Root CA into Chrome/Chromium/Brave/Edge NSS database
+  ansible.builtin.command:
+    argv:
+      - certutil
+      - -A
+      - -d
+      - "sql:/home/{{ item.item }}/.pki/nssdb"
+      - -n
+      - "{{ trust_ca_browser_cert_nickname }}"
+      - -t
+      - "C,,"
+      - -i
+      - "{{ trust_ca_installed_cert_path }}"
+  become: true
+  become_user: "{{ item.item }}"
+  loop: "{{ trust_ca_nss_check.results | default([]) }}"
+  when:
+    - trust_ca_configure_browsers | bool
+    - item.rc | default(1) != 0
+  changed_when: true
+
 - name: Check if Docker binary is installed
   ansible.builtin.stat:
     path: /usr/bin/docker

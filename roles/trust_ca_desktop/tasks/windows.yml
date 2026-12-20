@@ -1,0 +1,54 @@
+---
+- name: Ensure Windows temporary certificate directory exists
+  ansible.windows.win_file:
+    path: "{{ trust_ca_desktop_win_temp_dir }}"
+    state: directory
+  become: false
+
+- name: Copy public Root CA certificate to Windows temporary path
+  ansible.windows.win_copy:
+    src: "{{ trust_ca_desktop_cert_src }}"
+    dest: "{{ trust_ca_desktop_win_temp_path }}"
+  become: false
+
+- name: Import DevOps Lab Root CA into Windows Trusted Root Certification Authorities
+  ansible.windows.win_certificate_store:
+    path: "{{ trust_ca_desktop_win_temp_path }}"
+    store_name: Root
+    store_location: LocalMachine
+    state: present
+  become: false
+
+- name: Check if Firefox is installed on Windows
+  ansible.windows.win_stat:
+    path: "C:\\Program Files\\Mozilla Firefox\\firefox.exe"
+  register: trust_ca_desktop_win_firefox_stat
+  become: false
+  when: trust_ca_desktop_configure_firefox | bool
+
+- name: Ensure Firefox distribution policy directory exists on Windows
+  ansible.windows.win_file:
+    path: "{{ trust_ca_desktop_win_firefox_dir }}"
+    state: directory
+  become: false
+  when:
+    - trust_ca_desktop_configure_firefox | bool
+    - trust_ca_desktop_win_firefox_stat.stat.exists | default(false)
+
+- name: Configure Firefox enterprise policy on Windows
+  ansible.windows.win_template:
+    src: firefox-policies.json.j2
+    dest: "{{ trust_ca_desktop_win_firefox_dir }}\\policies.json"
+  vars:
+    trust_ca_desktop_firefox_cert_path: '{{ trust_ca_desktop_win_temp_path | replace("\\", "\\\\") }}'
+  become: false
+  when:
+    - trust_ca_desktop_configure_firefox | bool
+    - trust_ca_desktop_win_firefox_stat.stat.exists | default(false)
+
+- name: Inform user about Docker Desktop certificate store inheritance on Windows
+  ansible.builtin.debug:
+    msg: >-
+      DevOps Lab Root CA is trusted in LocalMachine\\Root.
+      Chrome, Edge, Brave, and Docker Desktop inherit this trust store automatically.
+      Restart Docker Desktop and open browsers if they were already running.

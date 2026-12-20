@@ -1,0 +1,17 @@
+---
+trust_ca_desktop_cert_src: "{{ role_path }}/../trust_ca/files/root-ca.crt"
+trust_ca_desktop_cert_name: "devops-lab-root-ca.crt"
+trust_ca_desktop_cert_cn: "DevOps Lab Root CA"
+
+# macOS paths (Safari, Chrome, Brave, Edge, and Docker Desktop inherit System keychain)
+trust_ca_desktop_mac_dest: "/tmp/devops-lab-root-ca.crt"
+trust_ca_desktop_mac_user_cert: "~/certs/root-ca.crt"
+trust_ca_desktop_mac_firefox_dir: "/Applications/Firefox.app/Contents/Resources/distribution"
+
+# Windows paths (Chrome, Edge, Brave, and Docker Desktop inherit LocalMachine\Root)
+trust_ca_desktop_win_temp_dir: "C:\\Temp"
+trust_ca_desktop_win_temp_path: "C:\\Temp\\devops-lab-root-ca.crt"
+trust_ca_desktop_win_firefox_dir: "C:\\Program Files\\Mozilla Firefox\\distribution"
+
+# Firefox enterprise policy toggle
+trust_ca_desktop_configure_firefox: true

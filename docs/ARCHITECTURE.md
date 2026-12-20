@@ -1,6 +1,6 @@
 # Architecture Documentation
 
-This document is the single source of truth for the technical architecture, network plan, security controls, observability stack, and Architecture Decision Records (ADRs) for `devops-lab-pki`.
+This document is the single source of truth for the technical architecture, network plan, security controls, observability stack, developer quickstart, CI gates, and Architecture Decision Records (ADRs) for `devops-lab-platform`.
 
 ## 1. System Topology
 
@@ -76,7 +76,7 @@ flowchart LR
 - **Key Parameters:** `secp384r1` curve, `sha384` signature digest.
 - **Subject Alternative Names (SANs):** `DNS:devops.lab`, `DNS:*.devops.lab` (plus service-specific SANs when issued individually).
 - **Private Key Handling:** Private keys never enter Git. Ignored paths include `*.key`, `*.pem`, `*.p12`, `secrets/`, and `pki/private/`.
-- **Trust Distribution:** The root CA public certificate is installed in the OS trust store of all lab hosts, Docker daemon trust directories (for Harbor), and operator browsers/workstations.
+- **Trust Distribution:** The root CA public certificate is installed in the OS trust store of all lab hosts, Docker daemon trust directories (for Harbor), and operator browsers/workstations. See [Section 12: Multi-OS, Browser & Docker CA Trust Matrix](#12-multi-os-browser-and-docker-ca-trust-matrix) and [docs/runbooks/client-ca-trust.md](runbooks/client-ca-trust.md).
 
 ## 4. SSH Authentication (`ecdsa-sk` FIDO2 Hardware Keys)
 
@@ -168,5 +168,90 @@ Ansible control paths on `infra` mirror team separation (`/srv/ansible/teams/` w
 
 - **Status:** Accepted
 - **Context:** Earlier multi-repo layouts drifted in parameter definitions and lacked automated linting or secret detection.
-- **Decision:** Consolidate inventories, playbooks, docs, and CI into `devops-lab-pki` with strict English-only content, ASCII filenames, Ansible Vault, and GitHub Actions (`yamllint`, `ansible-lint`, `shellcheck`, `gitleaks`, `pytest`).
+- **Decision:** Consolidate inventories, playbooks, docs, and CI into `devops-lab-platform` with strict English-only content, ASCII filenames, Ansible Vault, `uv`-only Python tooling, and GitHub Actions (`yamllint`, `ansible-lint`, `shellcheck`, `gitleaks`, `pytest`, `ruff`).
 - **Consequences:** Single source of truth for network parameters and automated blocking of lint errors and secret leaks before merge.
+
+## 12. Multi-OS, Browser, and Docker CA Trust Matrix
+
+| Platform | System Store | Browsers | Docker | Ansible Role |
+| --- | --- | --- | --- | --- |
+| macOS (`Darwin`) | `/Library/Keychains/System.keychain` | Safari, Chrome, Brave, Edge (inherit System keychain); Firefox (`/Applications/Firefox.app/Contents/Resources/distribution/policies.json`) | Docker Desktop inherits System keychain | `roles/trust_ca_desktop` |
+| Windows | `LocalMachine\Root` | Chrome, Edge, Brave (inherit OS store); Firefox (`C:\Program Files\Mozilla Firefox\distribution\policies.json`) | Docker Desktop inherits Windows Root store | `roles/trust_ca_desktop` |
+| Debian / Ubuntu | `/usr/local/share/ca-certificates/` | Firefox (`/etc/firefox/policies/policies.json`); Chrome/Chromium/Brave/Edge (`~/.pki/nssdb` via `certutil`) | `/etc/docker/certs.d/harbor.devops.lab/ca.crt` | `roles/trust_ca` (`trust_ca_configure_browsers: true`) |
+| Fedora / RHEL | `/etc/pki/ca-trust/source/anchors/` | Firefox (`/etc/firefox/policies/policies.json`); Chrome/Chromium/Brave/Edge (`~/.pki/nssdb` via `certutil`) | `/etc/docker/certs.d/harbor.devops.lab/ca.crt` | `roles/trust_ca` (`trust_ca_configure_browsers: true`) |
+| Arch Linux | `/etc/ca-certificates/trust-source/anchors/` | Firefox (`/etc/firefox/policies/policies.json`); Chrome/Chromium/Brave/Edge (`~/.pki/nssdb` via `certutil`) | `/etc/docker/certs.d/harbor.devops.lab/ca.crt` | `roles/trust_ca` (`trust_ca_configure_browsers: true`) |
+
+Headless Linux servers keep `trust_ca_configure_browsers: false` (default) so browser packages and NSS tooling are never installed unnecessarily.
+
+## 13. Repository Layout
+
+```text
+.
+├── .github/workflows/ci.yml   # GitHub Actions (uv/uvx only): yamllint, ansible-lint, shellcheck, gitleaks, pytest, ruff
+├── app/                       # Demo Flask app, Dockerfile, GitLab CI, and pytest suite
+├── docs/
+│   ├── ARCHITECTURE.md        # Single source of truth architecture and ADRs
+│   └── runbooks/              # Operational runbooks (PKI rotation, client CA trust, SSH, backup/restore, troubleshooting)
+├── inventories/
+│   ├── lab/                   # Proxmox / physical lab inventory (10.2.1.20-40)
+│   └── vagrant/               # Local Vagrant test inventory (192.168.56.20-40)
+├── mcp/                       # Stdio MCP server for safe AI-assisted lab operations
+├── playbooks/                 # Master site.yml and focused operational playbooks
+├── roles/                     # Ansible roles including trust_ca, trust_ca_desktop, and monitoring
+├── vagrant/                   # Local Vagrantfile and instructions
+├── ansible.cfg                # Ansible defaults and SSH pipelining config
+├── .ansible-lint              # Production profile Ansible lint config
+├── .yamllint.yml              # Strict YAML lint config
+├── .env.example               # Placeholder environment variables (no secrets)
+├── CHANGELOG.md               # Release and change history
+└── CLAUDE.md                  # Generic agent bootloader (no project data)
+```
+
+## 14. Developer Quickstart & Prerequisites
+
+All Python tooling and CI checks use `uv` and `uvx` exclusively.
+
+### Prerequisites
+
+- `uv` (installs Python, `pytest`, `ruff`, and runs `yamllint` / `ansible-lint` via `uvx`)
+- FIDO2 hardware security key with an `ecdsa-sk` SSH key pair (`ssh-keygen -t ecdsa-sk`)
+- Local `.env` copied from `.env.example` (never commit `.env`)
+
+### 1. Local Validation (Vagrant Inventory)
+
+```bash
+cp .env.example .env
+uvx --from ansible-core ansible-inventory -i inventories/vagrant/hosts.ini --list
+uvx --from ansible-core ansible-playbook -i inventories/vagrant/hosts.ini playbooks/site.yml --syntax-check
+uvx --from ansible-core ansible-playbook -i inventories/vagrant/hosts.ini playbooks/site.yml --check --tags common,dns,ntp
+```
+
+### 2. Lab Deployment (Proxmox / `devops.lab`)
+
+Ensure your hardware security key is connected and your SSH agent has the `ecdsa-sk` key loaded before running playbooks against `inventories/lab/hosts.ini`:
+
+```bash
+ssh-add ~/.ssh/id_ecdsa_sk
+ansible-playbook -i inventories/lab/hosts.ini playbooks/site.yml --tags common,dns,ntp,pki
+ansible-playbook -i inventories/lab/hosts.ini playbooks/site.yml --tags harbor,gitlab,swarm,traefik,monitoring
+```
+
+When Ansible Vault encrypted variable files are present, pass `--ask-vault-pass` or configure `vault_password_file` in `ansible.cfg` pointing to an untracked `.vault_pass` file.
+
+### 3. Workstation CA Trust
+
+```bash
+ansible-playbook -i <INVENTORY> playbooks/trust-ca-desktop.yml
+ansible-playbook -i <INVENTORY> playbooks/site.yml --tags pki -e trust_ca_configure_browsers=true
+```
+
+## 15. CI Checks
+
+GitHub Actions (`.github/workflows/ci.yml`) runs on pushes and pull requests to `main` using `astral-sh/setup-uv@v5`:
+
+- `uvx yamllint -c .yamllint.yml .`
+- `uvx --from ansible-lint --with ansible-core ansible-lint -c .ansible-lint playbooks/ roles/`
+- `shellcheck` on any `.sh` files
+- `gitleaks` full-history secret scan
+- `uv run --directory app pytest -q && uv run --directory app ruff check .`
+- `uv run --directory mcp pytest -q && uv run --directory mcp ruff check .`

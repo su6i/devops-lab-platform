@@ -1,0 +1,85 @@
+---
+- name: Copy public Root CA certificate to macOS staging path
+  ansible.builtin.copy:
+    src: "{{ trust_ca_desktop_cert_src }}"
+    dest: "{{ trust_ca_desktop_mac_dest }}"
+    mode: "0644"
+  become: false
+
+- name: Ensure ~/certs directory exists for macOS user
+  ansible.builtin.file:
+    path: "~/certs"
+    state: directory
+    mode: "0755"
+  become: false
+
+- name: Copy public Root CA certificate to ~/certs/root-ca.crt
+  ansible.builtin.copy:
+    src: "{{ trust_ca_desktop_cert_src }}"
+    dest: "{{ trust_ca_desktop_mac_user_cert }}"
+    mode: "0644"
+  become: false
+
+- name: Check if DevOps Lab Root CA is already in macOS System keychain
+  ansible.builtin.command:
+    argv:
+      - security
+      - find-certificate
+      - -c
+      - "{{ trust_ca_desktop_cert_cn }}"
+      - /Library/Keychains/System.keychain
+  register: trust_ca_desktop_mac_cert_check
+  changed_when: false
+  failed_when: false
+  become: false
+
+- name: Import DevOps Lab Root CA into macOS System keychain
+  ansible.builtin.command:
+    argv:
+      - security
+      - add-trusted-cert
+      - -d
+      - -r
+      - trustRoot
+      - -k
+      - /Library/Keychains/System.keychain
+      - "{{ trust_ca_desktop_mac_dest }}"
+  when: trust_ca_desktop_mac_cert_check.rc != 0
+  changed_when: true
+  become: true
+
+- name: Check if Firefox application is installed on macOS
+  ansible.builtin.stat:
+    path: /Applications/Firefox.app
+  register: trust_ca_desktop_mac_firefox_stat
+  become: false
+  when: trust_ca_desktop_configure_firefox | bool
+
+- name: Ensure Firefox distribution policy directory exists on macOS
+  ansible.builtin.file:
+    path: "{{ trust_ca_desktop_mac_firefox_dir }}"
+    state: directory
+    mode: "0755"
+  become: true
+  when:
+    - trust_ca_desktop_configure_firefox | bool
+    - trust_ca_desktop_mac_firefox_stat.stat.exists | default(false)
+
+- name: Configure Firefox enterprise policy on macOS
+  ansible.builtin.template:
+    src: firefox-policies.json.j2
+    dest: "{{ trust_ca_desktop_mac_firefox_dir }}/policies.json"
+    mode: "0644"
+  vars:
+    trust_ca_desktop_firefox_cert_path: "{{ trust_ca_desktop_mac_dest }}"
+  become: true
+  when:
+    - trust_ca_desktop_configure_firefox | bool
+    - trust_ca_desktop_mac_firefox_stat.stat.exists | default(false)
+
+- name: Inform user about Docker Desktop keychain inheritance on macOS
+  ansible.builtin.debug:
+    msg: >-
+      DevOps Lab Root CA is trusted in /Library/Keychains/System.keychain.
+      Safari, Chrome, Brave, Edge, and Docker Desktop inherit this trust store automatically.
+      Restart Docker Desktop and open browsers if they were already running.

@@ -1,0 +1,36 @@
+---
+- name: Check that the public Root CA certificate exists on the control node
+  ansible.builtin.stat:
+    path: "{{ trust_ca_desktop_cert_src }}"
+  delegate_to: localhost
+  become: false
+  run_once: true
+  register: trust_ca_desktop_src_stat
+  when: ansible_facts['os_family'] in ['Darwin', 'Windows']
+
+- name: Fail with clear instructions if public Root CA is missing
+  ansible.builtin.fail:
+    msg: >-
+      Public Root CA certificate not found at '{{ trust_ca_desktop_cert_src }}'.
+      Provide a valid public Root CA certificate at 'roles/trust_ca/files/root-ca.crt'
+      or override 'trust_ca_desktop_cert_src' (never copy private keys).
+  when:
+    - ansible_facts['os_family'] in ['Darwin', 'Windows']
+    - not (trust_ca_desktop_src_stat.stat.exists | default(false))
+  run_once: true
+
+- name: Include macOS trust tasks on Darwin clients
+  ansible.builtin.include_tasks: macos.yml
+  when: ansible_facts['os_family'] == "Darwin"
+
+- name: Include Windows trust tasks on Windows clients
+  ansible.builtin.include_tasks: windows.yml
+  when: ansible_facts['os_family'] == "Windows"
+
+- name: Skip trust_ca_desktop on non-desktop OS
+  ansible.builtin.debug:
+    msg: >-
+      Skipping role 'trust_ca_desktop' on {{ ansible_facts['os_family'] | default('this host') }}
+      ({{ inventory_hostname }}). This role targets macOS (Darwin) and Windows
+      desktop clients only; use 'roles/trust_ca' with trust_ca_configure_browsers=true for Linux desktops.
+  when: ansible_facts['os_family'] not in ['Darwin', 'Windows']

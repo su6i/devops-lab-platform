@@ -20,3 +20,10 @@ warn_list:
 
 use_default_rules: true
 strict: true
+
+mock_modules:
+  - ansible.windows.win_certificate_store
+  - ansible.windows.win_copy
+  - ansible.windows.win_file
+  - ansible.windows.win_stat
+  - ansible.windows.win_template
