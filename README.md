@@ -1,12 +1,23 @@
-# devops-lab-platform
+<div align="center">
 
-**A self-hosted, zero-trust DevOps platform built completely as code.** From cryptographic identity and automated vulnerability gating to CI/CD, high-availability container orchestration, monitoring, and AI-assisted operations, every layer is reproducible and audited.
+<img src="assets/project_logo_horizontal.jpg" width="600" alt="devops-lab-platform Logo">
 
-![CI](https://img.shields.io/badge/CI-GitHub%20Actions%20(%20uv%20)-blue)
-![IaC](https://img.shields.io/badge/IaC-Ansible-black)
-![Auth](https://img.shields.io/badge/SSH-ecdsa--sk%20(FIDO2)-green)
-![Secrets](https://img.shields.io/badge/Secrets-Ansible%20Vault-orange)
-![Security](https://img.shields.io/badge/Registry%20Gate-Trivy%20CVE-red)
+<h1>devops-lab-platform</h1>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/CI-GitHub%20Actions%20(uv)-blue" alt="CI">
+  <img src="https://img.shields.io/badge/IaC-Ansible-black" alt="IaC">
+  <img src="https://img.shields.io/badge/SSH-ecdsa--sk%20(FIDO2)-green" alt="SSH">
+  <img src="https://img.shields.io/badge/Secrets-Ansible%20Vault-orange" alt="Secrets">
+  <img src="https://img.shields.io/badge/Registry%20Gate-Trivy%20CVE-red" alt="Security">
+</p>
+
+<strong>A self-hosted, zero-trust DevOps platform built completely as code.</strong><br>
+<sub>From cryptographic identity and automated vulnerability gating to CI/CD, high-availability container orchestration, monitoring, and AI-assisted operations, every layer is reproducible and audited.</sub>
+
+</div>
+
+---
 
 ## How It Works
 
@@ -43,8 +54,8 @@ flowchart LR
 
 This platform is built as a two-person engineering collaboration across Core Security and Platform Delivery:
 
-- **Amir Shirali Pour** (`@su6i`) — Core infrastructure, PKI & trust automation, security hardening, and platform architecture
-- **Nedder Belbia** — Platform delivery, CI/CD, orchestration, and observability
+- **Amir Shirali Pour** ([@su6i](https://github.com/su6i)) — Core infrastructure, PKI & trust automation, security hardening, and platform architecture
+- **Nedder Belbia** ([@Matrix344](https://github.com/Matrix344)) — Platform delivery, CI/CD, orchestration, and observability
 
 ## License
 
