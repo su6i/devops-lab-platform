@@ -1,0 +1,24 @@
+---
+# Example Ansible Vault variable schema for devops-lab-pki.
+# Copy to inventories/lab/group_vars/vault.yml, replace all placeholders,
+# and encrypt with:
+#   ansible-vault encrypt inventories/lab/group_vars/vault.yml
+#
+# Never commit unencrypted secrets or private keys to Git.
+
+vault_ssh_operator_keys:
+  ops_admin:
+    - "sk-ecdsa-sha2-nistp256@openssh.com REPLACE_WITH_FIDO2_PUBLIC_KEY ops-admin@hardware-key"
+  deploy_bot:
+    - "sk-ecdsa-sha2-nistp256@openssh.com REPLACE_WITH_FIDO2_PUBLIC_KEY deploy-bot@hardware-key"
+
+vault_pki_root_ca_passphrase: "REPLACE_WITH_OFFLINE_ROOT_CA_PASSPHRASE"
+vault_pki_intermediate_ca_passphrase: "REPLACE_WITH_INTERMEDIATE_CA_PASSPHRASE"
+
+vault_harbor_admin_password: "REPLACE_WITH_HARBOR_ADMIN_PASSWORD"
+vault_harbor_db_password: "REPLACE_WITH_HARBOR_DB_PASSWORD"
+
+vault_gitlab_root_password: "REPLACE_WITH_GITLAB_ROOT_PASSWORD"
+vault_gitlab_runner_registration_token: "REPLACE_WITH_RUNNER_REGISTRATION_TOKEN"
+
+vault_grafana_admin_password: "REPLACE_WITH_GRAFANA_ADMIN_PASSWORD"

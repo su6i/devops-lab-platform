@@ -1,0 +1,16 @@
+---
+trust_ca_cert_src: "{{ trust_ca_root_cert_src | default(role_path + '/files/root-ca.crt') }}"
+trust_ca_cert_content: ""
+trust_ca_cert_name: "devops-lab-root-ca.crt"
+trust_ca_system_dir: "/usr/local/share/ca-certificates"
+
+# Docker registry trust (applied only when Docker is installed)
+trust_ca_docker_certs_base_dir: "/etc/docker/certs.d"
+trust_ca_docker_registries:
+  - "{{ harbor.hostname | default('harbor.devops.lab') }}"
+
+# Docker TLS certificates directory (applied only when Docker is installed)
+trust_ca_docker_certs_dir: "/opt/docker/certs"
+# Provide local paths at runtime (never commit wildcard.key to Git)
+trust_ca_fullchain_src: ""
+trust_ca_wildcard_key_src: ""

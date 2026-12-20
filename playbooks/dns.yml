@@ -1,0 +1,16 @@
+---
+- name: Configure Bind9 authoritative DNS for devops.lab on infra
+  hosts: infra
+  become: true
+  gather_facts: true
+
+  roles:
+    - role: bind9
+
+- name: Configure DNS client resolution across all reachable lab hosts
+  hosts: all:!pki_root
+  become: true
+  gather_facts: true
+
+  roles:
+    - role: dns_client

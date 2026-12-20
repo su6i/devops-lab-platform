@@ -1,0 +1,55 @@
+---
+- name: Fetch wildcard fullchain certificate from PKI host into memory
+  ansible.builtin.slurp:
+    src: "{{ distribute_certs_src_fullchain }}"
+  delegate_to: "{{ distribute_certs_pki_host }}"
+  run_once: true
+  register: distribute_certs_fullchain_slurp
+
+- name: Fetch Root CA certificate from PKI host into memory
+  ansible.builtin.slurp:
+    src: "{{ distribute_certs_src_root_ca }}"
+  delegate_to: "{{ distribute_certs_pki_host }}"
+  run_once: true
+  register: distribute_certs_root_ca_slurp
+
+- name: Fetch wildcard private key from PKI host into memory
+  ansible.builtin.slurp:
+    src: "{{ distribute_certs_src_key }}"
+  delegate_to: "{{ distribute_certs_pki_host }}"
+  run_once: true
+  register: distribute_certs_key_slurp
+  no_log: true
+
+- name: Ensure destination TLS directory exists
+  ansible.builtin.file:
+    path: "{{ distribute_certs_dest_dir }}"
+    state: directory
+    owner: "{{ distribute_certs_owner }}"
+    group: "{{ distribute_certs_group }}"
+    mode: "0750"
+
+- name: Install wildcard fullchain certificate on target node
+  ansible.builtin.copy:
+    content: "{{ distribute_certs_fullchain_slurp.content | b64decode }}"
+    dest: "{{ distribute_certs_dest_dir }}/fullchain.pem"
+    owner: "{{ distribute_certs_owner }}"
+    group: "{{ distribute_certs_group }}"
+    mode: "0644"
+
+- name: Install Root CA certificate on target node
+  ansible.builtin.copy:
+    content: "{{ distribute_certs_root_ca_slurp.content | b64decode }}"
+    dest: "{{ distribute_certs_dest_dir }}/root-ca.crt"
+    owner: "{{ distribute_certs_owner }}"
+    group: "{{ distribute_certs_group }}"
+    mode: "0644"
+
+- name: Install wildcard private key on target node
+  ansible.builtin.copy:
+    content: "{{ distribute_certs_key_slurp.content | b64decode }}"
+    dest: "{{ distribute_certs_dest_dir }}/wildcard.key"
+    owner: "{{ distribute_certs_owner }}"
+    group: "{{ distribute_certs_group }}"
+    mode: "0600"
+  no_log: true

@@ -1,0 +1,6 @@
+// Managed by Ansible (role: bind9)
+zone "{{ bind9_domain }}" {
+    type master;
+    file "{{ bind9_zone_file }}";
+    allow-transfer { none; };
+};

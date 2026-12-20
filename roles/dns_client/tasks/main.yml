@@ -1,0 +1,72 @@
+---
+# Configure DNS client resolution on Debian hosts (systemd-resolved or resolv.conf)
+
+- name: Gather service facts to detect systemd-resolved
+  ansible.builtin.service_facts:
+
+- name: Configure systemd-resolved drop-in
+  when:
+    - ansible_facts.services is defined
+    - ansible_facts.services['systemd-resolved.service'] is defined
+    - ansible_facts.services['systemd-resolved.service'].state == 'running'
+  block:
+    - name: Ensure /etc/systemd/resolved.conf.d exists
+      ansible.builtin.file:
+        path: /etc/systemd/resolved.conf.d
+        state: directory
+        owner: root
+        group: root
+        mode: "0755"
+
+    - name: Deploy systemd-resolved drop-in configuration
+      ansible.builtin.template:
+        src: resolved.conf.j2
+        dest: /etc/systemd/resolved.conf.d/99-dns-client.conf
+        owner: root
+        group: root
+        mode: "0644"
+      notify: Restart systemd-resolved
+
+- name: Configure /etc/resolv.conf and dhcpcd head file
+  when: >-
+    (ansible_facts.services is not defined)
+    or (ansible_facts.services['systemd-resolved.service'] is not defined)
+    or (ansible_facts.services['systemd-resolved.service'].state != 'running')
+  block:
+    - name: Read existing /etc/resolv.conf to preserve current nameservers
+      ansible.builtin.slurp:
+        src: /etc/resolv.conf
+      register: dns_client_existing_resolv
+      failed_when: false
+
+    - name: Build ordered nameserver list with preferred DNS first
+      ansible.builtin.set_fact:
+        dns_client_effective_nameservers: >-
+          {{
+            (
+              dns_client_nameservers
+              + (
+                  (dns_client_existing_resolv.content | default('') | b64decode).splitlines()
+                  | map('trim')
+                  | select('match', '^nameserver\s+\S+')
+                  | map('regex_replace', '^nameserver\s+(\S+).*$', '\1')
+                  | list
+                )
+            ) | unique
+          }}
+
+    - name: Deploy /etc/resolv.conf
+      ansible.builtin.template:
+        src: resolv.conf.j2
+        dest: /etc/resolv.conf
+        owner: root
+        group: root
+        mode: "0644"
+
+    - name: Deploy /etc/resolv.conf.head for dhcpcd persistence
+      ansible.builtin.template:
+        src: resolv.conf.j2
+        dest: /etc/resolv.conf.head
+        owner: root
+        group: root
+        mode: "0644"

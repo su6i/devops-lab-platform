@@ -1,0 +1,20 @@
+---
+- name: Configure Chrony NTP server on infra
+  hosts: infra
+  become: true
+  gather_facts: true
+
+  roles:
+    - role: chrony
+      vars:
+        chrony_is_server: true
+
+- name: Configure Chrony NTP clients on all other reachable lab hosts
+  hosts: all:!infra:!pki_root
+  become: true
+  gather_facts: true
+
+  roles:
+    - role: chrony
+      vars:
+        chrony_is_server: false

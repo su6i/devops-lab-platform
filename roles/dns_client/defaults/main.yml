@@ -1,0 +1,6 @@
+---
+# Defaults for the dns_client role
+
+dns_client_search_domain: "{{ lab_domain | default('devops.lab') }}"
+dns_client_nameservers:
+  - "{{ network.dns_server | default('10.2.1.20') }}"

@@ -1,0 +1,49 @@
+// Managed by Ansible (role: bind9)
+{% set ns = namespace(nets=[], forwarders=[]) %}
+{% for net in bind9_allow_query %}
+{%   set cleaned = net | string | trim %}
+{%   if cleaned | length > 0 and cleaned not in ns.nets %}
+{%     set ns.nets = ns.nets + [cleaned] %}
+{%   endif %}
+{% endfor %}
+{% for extra_net in [network.vm_cidr | default(''), network.pc_cidr | default('')] %}
+{%   set cleaned = extra_net | string | trim %}
+{%   if cleaned | length > 0 and cleaned != 'None' and not (cleaned is match('^REPLACE_WITH_')) and cleaned not in ns.nets %}
+{%     set ns.nets = ns.nets + [cleaned] %}
+{%   endif %}
+{% endfor %}
+{% for fwd in bind9_forwarders | default([]) %}
+{%   set cleaned = fwd | string | trim %}
+{%   if cleaned | length > 0 and not (cleaned is match('^REPLACE_WITH_')) and cleaned not in ns.forwarders %}
+{%     set ns.forwarders = ns.forwarders + [cleaned] %}
+{%   endif %}
+{% endfor %}
+
+acl "lab_clients" {
+{% for net in ns.nets %}
+    {{ net }};
+{% endfor %}
+};
+
+options {
+    directory "/var/cache/bind";
+
+    listen-on { 127.0.0.1; {{ bind9_listen_ip }}; };
+    listen-on-v6 { none; };
+
+    recursion yes;
+    allow-query { lab_clients; };
+    allow-recursion { lab_clients; };
+
+{% if ns.forwarders | length > 0 %}
+    forwarders {
+{% for fwd in ns.forwarders %}
+        {{ fwd }};
+{% endfor %}
+    };
+    forward only;
+{% endif %}
+
+    dnssec-validation auto;
+    auth-nxdomain no;
+};

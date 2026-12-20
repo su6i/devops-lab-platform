@@ -1,0 +1,21 @@
+# Managed by Ansible (role: chrony)
+{% if chrony_is_server | bool or ('infra' in group_names) %}
+# Upstream NTP sources for infra
+{% for srv in chrony_upstream_servers %}
+server {{ srv }} iburst
+{% endfor %}
+
+# Serve time to the lab subnet
+allow {{ chrony_allow_subnet }}
+local stratum 10
+{% else %}
+# Lab NTP server (infra)
+server {{ chrony_lab_server }} iburst
+{% endif %}
+
+driftfile /var/lib/chrony/chrony.drift
+logdir /var/log/chrony
+maxupdateskew 100.0
+rtcsync
+makestep 1 3
+leapsectz right/UTC

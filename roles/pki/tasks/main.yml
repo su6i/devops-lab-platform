@@ -1,0 +1,70 @@
+---
+- name: Install OpenSSL package
+  ansible.builtin.apt:
+    name:
+      - openssl
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+  when: ansible_facts['os_family'] == "Debian"
+
+- name: Create PKI base directory
+  ansible.builtin.file:
+    path: "{{ pki_base_dir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Create PKI subdirectories
+  ansible.builtin.file:
+    path: "{{ pki_base_dir }}/{{ item }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "{{ '0700' if item == 'private' else '0755' }}"
+  loop:
+    - certs
+    - crl
+    - csr
+    - newcerts
+    - private
+
+- name: Initialize OpenSSL certificate index database
+  ansible.builtin.copy:
+    content: ""
+    dest: "{{ pki_base_dir }}/index.txt"
+    owner: root
+    group: root
+    mode: "0644"
+    force: false
+
+- name: Initialize OpenSSL certificate serial file
+  ansible.builtin.copy:
+    content: "{{ pki_initial_serial }}\n"
+    dest: "{{ pki_base_dir }}/serial"
+    owner: root
+    group: root
+    mode: "0644"
+    force: false
+
+- name: Deploy OpenSSL CA and server configuration templates
+  ansible.builtin.template:
+    src: "{{ item }}.j2"
+    dest: "{{ pki_base_dir }}/{{ item }}"
+    owner: root
+    group: root
+    mode: "0644"
+  loop:
+    - openssl-root.cnf
+    - openssl-intermediate.cnf
+    - openssl-server.cnf
+
+- name: Display next manual offline Root CA and Intermediate CA steps
+  ansible.builtin.debug:
+    msg: >-
+      {{ pki_base_dir }} is prepared on {{ inventory_hostname }}.
+      Generate the offline Root CA key and certificate on the air-gapped pki-root host
+      using EC curve {{ pki_curve }} and digest {{ pki_signature_digest }},
+      sign the Intermediate CA CSR, disconnect pki-root, and issue the wildcard certificate
+      covering {{ pki_server_sans | join(', ') }}.

@@ -1,0 +1,35 @@
+; Managed by Ansible (role: bind9)
+{% set hosts_map = lab_hosts | default(bind9_default_lab_hosts) %}
+{% set labels_map = dns_host_labels | default(bind9_default_host_labels) %}
+{% set aliases_map = dns_aliases | default(bind9_default_dns_aliases) %}
+{% set traefik_targets = traefik.dns_targets | default(bind9_default_traefik_targets) %}
+{% set ingress_services = bind9_ingress_services | default(bind9_default_ingress_services) %}
+$TTL {{ bind9_zone_ttl }}
+@       IN  SOA {{ bind9_ns_name }}.{{ bind9_domain }}. {{ bind9_admin_email }} (
+            {{ bind9_zone_serial }} ; Serial
+            {{ bind9_soa_refresh }} ; Refresh
+            {{ bind9_soa_retry }}   ; Retry
+            {{ bind9_soa_expire }}  ; Expire
+            {{ bind9_soa_minimum }} ; Negative Cache TTL
+)
+
+; Name Server
+@               IN  NS  {{ bind9_ns_name }}.{{ bind9_domain }}.
+{{ '%-15s' | format(bind9_ns_name) }} IN  A   {{ bind9_listen_ip }}
+
+; Lab Hosts
+{% for host, ip in hosts_map.items() %}
+{{ '%-15s' | format(labels_map[host] | default(host)) }} IN  A   {{ ip }}
+{% endfor %}
+
+; Service Aliases
+{% for alias, target in aliases_map.items() %}
+{{ '%-15s' | format(alias) }} IN  A   {{ hosts_map[target] }}
+{% endfor %}
+
+; Ingress Services (Traefik on Swarm Workers)
+{% for service in ingress_services %}
+{% for worker in traefik_targets %}
+{{ '%-15s' | format(service) }} IN  A   {{ hosts_map[worker] }}
+{% endfor %}
+{% endfor %}

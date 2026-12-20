@@ -1,0 +1,20 @@
+# Managed by Ansible (role: pki)
+# OpenSSL configuration for the shared DevOps Lab wildcard server certificate
+# Covers {{ pki_server_sans | join(', ') }}
+
+[ req ]
+default_md          = {{ pki_signature_digest }}
+string_mask         = utf8only
+distinguished_name  = req_distinguished_name
+req_extensions      = v3_req
+prompt              = no
+
+[ req_distinguished_name ]
+O  = {{ pki_organization }}
+CN = {{ pki_domain }}
+
+[ v3_req ]
+basicConstraints = CA:FALSE
+keyUsage         = critical, digitalSignature, keyEncipherment
+extendedKeyUsage = serverAuth
+subjectAltName   = {{ pki_server_sans | join(', ') }}

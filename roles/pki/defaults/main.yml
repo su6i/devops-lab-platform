@@ -1,0 +1,15 @@
+---
+# Defaults for the two-tier ECDSA P-384 PKI role.
+
+pki_base_dir: "/opt/pki"
+pki_curve: "{{ pki.curve | default('secp384r1') }}"
+pki_signature_digest: "{{ pki.signature_digest | default('sha384') }}"
+pki_organization: "DevOps Lab"
+pki_domain: "{{ lab_domain | default('devops.lab') }}"
+pki_root_ca_cn: "DevOps Lab Root CA"
+pki_intermediate_ca_cn: "DevOps Lab Intermediate CA"
+pki_root_ca_days: 3650
+pki_intermediate_ca_days: 825
+pki_server_cert_days: 365
+pki_server_sans: "{{ pki.server_sans | default(['DNS:devops.lab', 'DNS:*.devops.lab']) }}"
+pki_initial_serial: "1000"

@@ -1,0 +1,27 @@
+---
+- name: Prepare two-tier ECDSA P-384 OpenSSL PKI workspace
+  hosts: pki_intermediate
+  become: true
+  gather_facts: true
+
+  roles:
+    - role: pki
+
+- name: Distribute and trust DevOps Lab Root CA across reachable lab hosts
+  hosts: all:!pki_root
+  become: true
+  gather_facts: true
+
+  roles:
+    - role: trust_ca
+
+- name: Distribute wildcard TLS bundle to Harbor, GitLab, and Swarm managers
+  hosts:
+    - harbor
+    - gitlab
+    - swarm_managers
+  become: true
+  gather_facts: true
+
+  roles:
+    - role: distribute_certs

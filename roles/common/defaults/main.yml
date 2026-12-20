@@ -1,0 +1,57 @@
+---
+# Defaults for the common baseline hardening role.
+
+common_packages:
+  - ca-certificates
+  - curl
+  - git
+  - jq
+  - python3
+  - python3-yaml
+  - sudo
+  - ufw
+  - vim
+  - acl
+  - dnsutils
+
+# Generic operator accounts (replace SSH public keys via Ansible Vault or host_vars).
+common_operator_accounts:
+  - username: ops-admin
+    comment: "Operations Administrator"
+    shell: /bin/bash
+    groups:
+      - sudo
+    ssh_public_keys: []
+  - username: deploy-bot
+    comment: "Automated Deployment Account"
+    shell: /bin/bash
+    groups: []
+    ssh_public_keys: []
+
+# Hardware-backed FIDO2 SSH authentication policy (ECDSA-SK only).
+common_ssh_port: 22
+common_ssh_pubkey_accepted_algorithms:
+  - sk-ecdsa-sha2-nistp256@openssh.com
+common_ssh_host_key_algorithms:
+  - ecdsa-sha2-nistp384
+common_ssh_kex_algorithms:
+  - ecdh-sha2-nistp384
+  - diffie-hellman-group-exchange-sha256
+common_ssh_ciphers:
+  - chacha20-poly1305@openssh.com
+  - aes256-gcm@openssh.com
+common_ssh_macs:
+  - hmac-sha2-512-etm@openssh.com
+  - hmac-sha2-256-etm@openssh.com
+common_ssh_allow_groups:
+  - sudo
+  - ops-admin
+  - deploy-bot
+
+# UFW firewall defaults.
+common_ufw_enabled: true
+common_ufw_default_incoming: deny
+common_ufw_default_outgoing: allow
+common_ufw_allowed_tcp_ports:
+  - 22
+common_ufw_allowed_udp_ports: []

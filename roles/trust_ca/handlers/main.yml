@@ -1,0 +1,15 @@
+---
+- name: Update ca certificates debian
+  ansible.builtin.command:
+    cmd: update-ca-certificates
+  changed_when: true
+
+- name: Update ca trust arch
+  ansible.builtin.command:
+    cmd: trust extract-compat
+  changed_when: true
+
+- name: Update ca trust redhat
+  ansible.builtin.command:
+    cmd: update-ca-trust extract
+  changed_when: true

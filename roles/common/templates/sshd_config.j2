@@ -1,0 +1,38 @@
+# Managed by Ansible (role: common)
+# Hardened OpenSSH server configuration enforcing FIDO2 ECDSA-SK keys.
+
+Port {{ common_ssh_port }}
+Protocol 2
+AddressFamily inet
+
+# Authentication policy
+PermitRootLogin no
+PasswordAuthentication no
+PermitEmptyPasswords no
+KbdInteractiveAuthentication no
+ChallengeResponseAuthentication no
+PubkeyAuthentication yes
+AuthenticationMethods publickey
+PubkeyAcceptedAlgorithms sk-ecdsa-sha2-nistp256@openssh.com
+AllowGroups {{ common_ssh_allow_groups | join(' ') }}
+
+# Cryptography
+HostKeyAlgorithms {{ common_ssh_host_key_algorithms | join(',') }}
+KexAlgorithms {{ common_ssh_kex_algorithms | join(',') }}
+Ciphers {{ common_ssh_ciphers | join(',') }}
+MACs {{ common_ssh_macs | join(',') }}
+
+# Session hardening
+MaxAuthTries 3
+MaxSessions 4
+LoginGraceTime 30
+ClientAliveInterval 300
+ClientAliveCountMax 2
+X11Forwarding no
+AllowTcpForwarding no
+AllowAgentForwarding no
+PermitTunnel no
+PrintMotd no
+UsePAM yes
+
+Subsystem sftp /usr/lib/openssh/sftp-server

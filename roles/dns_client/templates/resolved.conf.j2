@@ -1,0 +1,4 @@
+# Managed by Ansible (role: dns_client)
+[Resolve]
+DNS={{ dns_client_nameservers | join(' ') }}
+Domains={{ dns_client_search_domain }}

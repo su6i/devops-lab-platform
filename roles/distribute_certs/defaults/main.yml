@@ -1,0 +1,11 @@
+---
+# Defaults for secure distribution of the wildcard TLS bundle.
+
+distribute_certs_pki_host: "{{ pki.intermediate_ca_host | default('pki-intermediate') }}"
+distribute_certs_src_fullchain: "/opt/pki/certs/fullchain.pem"
+distribute_certs_src_key: "/opt/pki/private/wildcard.key"
+distribute_certs_src_root_ca: "/opt/pki/certs/root-ca.crt"
+
+distribute_certs_dest_dir: "/etc/ssl/devops-lab"
+distribute_certs_owner: "root"
+distribute_certs_group: "root"

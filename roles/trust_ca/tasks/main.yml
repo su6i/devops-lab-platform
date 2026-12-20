@@ -1,0 +1,128 @@
+---
+- name: Check that the public Root CA certificate exists on the control node
+  ansible.builtin.stat:
+    path: "{{ trust_ca_cert_src }}"
+  delegate_to: localhost
+  become: false
+  run_once: true
+  register: trust_ca_src_stat
+  when: trust_ca_cert_content | default('') | trim | length == 0
+
+- name: Fail with clear instructions if public Root CA is missing
+  ansible.builtin.fail:
+    msg: >-
+      Public Root CA certificate not found at '{{ trust_ca_cert_src }}'.
+      Provide a valid public Root CA certificate at 'roles/trust_ca/files/root-ca.crt',
+      override 'trust_ca_cert_src', or set 'trust_ca_cert_content' (never copy private keys).
+  when:
+    - trust_ca_cert_content | default('') | trim | length == 0
+    - not (trust_ca_src_stat.stat.exists | default(false))
+  run_once: true
+
+- name: Check whether update-ca-certificates is already installed (Debian)
+  ansible.builtin.stat:
+    path: /usr/sbin/update-ca-certificates
+  register: trust_ca_cmd_stat
+  when: ansible_facts['os_family'] == "Debian"
+
+- name: Install ca-certificates package if missing (Debian)
+  ansible.builtin.apt:
+    name:
+      - ca-certificates
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+  when:
+    - ansible_facts['os_family'] == "Debian"
+    - not (trust_ca_cmd_stat.stat.exists | default(false))
+
+- name: Install Root CA into Debian/Ubuntu system trust store
+  ansible.builtin.copy:
+    src: "{{ trust_ca_cert_src if (trust_ca_cert_content | default('') | trim | length == 0) else omit }}"
+    content: "{{ trust_ca_cert_content if (trust_ca_cert_content | default('') | trim | length > 0) else omit }}"
+    dest: "{{ trust_ca_system_dir }}/{{ trust_ca_cert_name }}"
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Update ca certificates debian
+  when: ansible_facts['os_family'] == "Debian"
+
+- name: Install Root CA into Arch Linux system trust store
+  ansible.builtin.copy:
+    src: "{{ trust_ca_cert_src if (trust_ca_cert_content | default('') | trim | length == 0) else omit }}"
+    content: "{{ trust_ca_cert_content if (trust_ca_cert_content | default('') | trim | length > 0) else omit }}"
+    dest: "/etc/ca-certificates/trust-source/anchors/{{ trust_ca_cert_name }}"
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Update ca trust arch
+  when: ansible_facts['os_family'] == "Archlinux"
+
+- name: Install Root CA into Fedora/RHEL system trust store
+  ansible.builtin.copy:
+    src: "{{ trust_ca_cert_src if (trust_ca_cert_content | default('') | trim | length == 0) else omit }}"
+    content: "{{ trust_ca_cert_content if (trust_ca_cert_content | default('') | trim | length > 0) else omit }}"
+    dest: "/etc/pki/ca-trust/source/anchors/{{ trust_ca_cert_name }}"
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Update ca trust redhat
+  when: ansible_facts['os_family'] == "RedHat"
+
+- name: Check if Docker binary is installed
+  ansible.builtin.stat:
+    path: /usr/bin/docker
+  register: trust_ca_docker_stat
+
+- name: Ensure Docker registry trust directories exist
+  ansible.builtin.file:
+    path: "{{ trust_ca_docker_certs_base_dir }}/{{ item }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+  loop: "{{ trust_ca_docker_registries | default([]) }}"
+  when: trust_ca_docker_stat.stat.exists
+
+- name: Install Root CA for Docker registries
+  ansible.builtin.copy:
+    src: "{{ trust_ca_cert_src if (trust_ca_cert_content | default('') | trim | length == 0) else omit }}"
+    content: "{{ trust_ca_cert_content if (trust_ca_cert_content | default('') | trim | length > 0) else omit }}"
+    dest: "{{ trust_ca_docker_certs_base_dir }}/{{ item }}/ca.crt"
+    owner: root
+    group: root
+    mode: "0644"
+  loop: "{{ trust_ca_docker_registries | default([]) }}"
+  when: trust_ca_docker_stat.stat.exists
+
+- name: Ensure Docker certificates directory exists
+  ansible.builtin.file:
+    path: "{{ trust_ca_docker_certs_dir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+  when: trust_ca_docker_stat.stat.exists
+
+- name: Copy fullchain certificate to Docker certificates directory
+  ansible.builtin.copy:
+    src: "{{ trust_ca_fullchain_src }}"
+    dest: "{{ trust_ca_docker_certs_dir }}/fullchain.pem"
+    owner: root
+    group: root
+    mode: "0644"
+  when:
+    - trust_ca_docker_stat.stat.exists
+    - trust_ca_fullchain_src | default('') | trim | length > 0
+
+- name: Copy wildcard private key to Docker certificates directory
+  ansible.builtin.copy:
+    src: "{{ trust_ca_wildcard_key_src }}"
+    dest: "{{ trust_ca_docker_certs_dir }}/wildcard.key"
+    owner: root
+    group: root
+    mode: "0600"
+  no_log: true
+  when:
+    - trust_ca_docker_stat.stat.exists
+    - trust_ca_wildcard_key_src | default('') | trim | length > 0

@@ -1,0 +1,118 @@
+---
+- name: Install baseline Debian packages
+  ansible.builtin.apt:
+    name: "{{ common_packages }}"
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+  when: ansible_facts['os_family'] == "Debian"
+
+- name: Create operator primary groups
+  ansible.builtin.group:
+    name: "{{ item.username }}"
+    state: present
+  loop: "{{ common_operator_accounts }}"
+  loop_control:
+    label: "{{ item.username }}"
+
+- name: Ensure generic operator accounts exist
+  ansible.builtin.user:
+    name: "{{ item.username }}"
+    comment: "{{ item.comment }}"
+    group: "{{ item.username }}"
+    groups: "{{ item.groups | default([]) }}"
+    append: true
+    shell: "{{ item.shell | default('/bin/bash') }}"
+    create_home: true
+    password_lock: true
+    state: present
+  loop: "{{ common_operator_accounts }}"
+  loop_control:
+    label: "{{ item.username }}"
+
+- name: Ensure .ssh directory exists for operator accounts
+  ansible.builtin.file:
+    path: "/home/{{ item.username }}/.ssh"
+    state: directory
+    owner: "{{ item.username }}"
+    group: "{{ item.username }}"
+    mode: "0700"
+  loop: "{{ common_operator_accounts }}"
+  loop_control:
+    label: "{{ item.username }}"
+
+- name: Configure authorized_keys for operator accounts with hardware keys
+  ansible.builtin.copy:
+    content: "{{ item.ssh_public_keys | join('\n') }}\n"
+    dest: "/home/{{ item.username }}/.ssh/authorized_keys"
+    owner: "{{ item.username }}"
+    group: "{{ item.username }}"
+    mode: "0600"
+  loop: "{{ common_operator_accounts }}"
+  loop_control:
+    label: "{{ item.username }}"
+  when: (item.ssh_public_keys | default([])) | length > 0
+
+- name: Deploy hardened OpenSSH daemon configuration (ECDSA-SK only)
+  ansible.builtin.template:
+    src: sshd_config.j2
+    dest: /etc/ssh/sshd_config
+    owner: root
+    group: root
+    mode: "0644"
+    validate: "sshd -t -f %s"
+  notify: Restart sshd
+
+- name: Configure UFW firewall defaults and rules
+  when:
+    - common_ufw_enabled | bool
+    - ansible_facts['os_family'] == "Debian"
+  block:
+    - name: Set UFW default incoming policy
+      ansible.builtin.command:
+        argv:
+          - ufw
+          - default
+          - "{{ common_ufw_default_incoming }}"
+          - incoming
+      register: common_ufw_in_result
+      changed_when: "'changed' in common_ufw_in_result.stdout"
+
+    - name: Set UFW default outgoing policy
+      ansible.builtin.command:
+        argv:
+          - ufw
+          - default
+          - "{{ common_ufw_default_outgoing }}"
+          - outgoing
+      register: common_ufw_out_result
+      changed_when: "'changed' in common_ufw_out_result.stdout"
+
+    - name: Allow configured TCP ports in UFW
+      ansible.builtin.command:
+        argv:
+          - ufw
+          - allow
+          - "{{ item }}/tcp"
+      loop: "{{ common_ufw_allowed_tcp_ports }}"
+      register: common_ufw_tcp_result
+      changed_when: "'Rule added' in common_ufw_tcp_result.stdout"
+
+    - name: Allow configured UDP ports in UFW
+      ansible.builtin.command:
+        argv:
+          - ufw
+          - allow
+          - "{{ item }}/udp"
+      loop: "{{ common_ufw_allowed_udp_ports }}"
+      register: common_ufw_udp_result
+      changed_when: "'Rule added' in common_ufw_udp_result.stdout"
+
+    - name: Enable UFW firewall
+      ansible.builtin.command:
+        argv:
+          - ufw
+          - --force
+          - enable
+      register: common_ufw_enable_result
+      changed_when: "'Firewall is active' not in common_ufw_enable_result.stdout"

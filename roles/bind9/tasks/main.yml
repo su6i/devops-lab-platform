@@ -1,0 +1,58 @@
+---
+- name: Install Bind9 packages
+  ansible.builtin.apt:
+    name:
+      - bind9
+      - bind9utils
+      - dnsutils
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Ensure Bind9 zones directory exists
+  ansible.builtin.file:
+    path: "{{ bind9_zone_dir }}"
+    state: directory
+    owner: root
+    group: bind
+    mode: "0755"
+
+- name: Deploy Bind9 options configuration
+  ansible.builtin.template:
+    src: named.conf.options.j2
+    dest: /etc/bind/named.conf.options
+    owner: root
+    group: bind
+    mode: "0644"
+    validate: "named-checkconf %s"
+  notify: Restart bind9
+
+- name: Deploy Bind9 local zone configuration
+  ansible.builtin.template:
+    src: named.conf.local.j2
+    dest: /etc/bind/named.conf.local
+    owner: root
+    group: bind
+    mode: "0644"
+  notify: Restart bind9
+
+- name: Deploy Bind9 zone file for {{ bind9_domain }}
+  ansible.builtin.template:
+    src: db.devops.lab.j2
+    dest: "{{ bind9_zone_file }}"
+    owner: root
+    group: bind
+    mode: "0644"
+    validate: "named-checkzone {{ bind9_domain }} %s"
+  notify: Restart bind9
+
+- name: Validate complete Bind9 configuration and zones
+  ansible.builtin.command:
+    cmd: named-checkconf -z
+  changed_when: false
+
+- name: Ensure Bind9 service is enabled and started
+  ansible.builtin.service:
+    name: named
+    state: started
+    enabled: true

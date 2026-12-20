@@ -1,0 +1,5 @@
+---
+chrony_is_server: false
+chrony_upstream_servers: "{{ network.ntp_upstream | default(['10.99.99.254']) }}"
+chrony_lab_server: "{{ network.ntp_server | default('10.2.1.20') }}"
+chrony_allow_subnet: "10.2.0.0/16"
