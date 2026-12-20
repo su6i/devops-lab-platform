@@ -1,0 +1,35 @@
+---
+# Default variables for the Docker GitLab Runner role.
+
+gitlab_runner_version: "{{ versions.gitlab_runner | default('alpine-v17.9.1', true) }}"
+gitlab_runner_image: "gitlab/gitlab-runner:{{ gitlab_runner_version }}"
+gitlab_runner_container_name: "gitlab-runner"
+
+gitlab_runner_gitlab_hostname: "{{ gitlab.hostname | default('gitlab.' ~ lab_domain | default('devops.lab')) }}"
+gitlab_runner_gitlab_url: "https://{{ gitlab_runner_gitlab_hostname }}"
+gitlab_runner_name: "{{ inventory_hostname | default('runner01') }}"
+gitlab_runner_tags: "{{ gitlab.runner_tags | default(['docker', 'lab']) }}"
+
+# Runner authentication/registration token from Ansible Vault.
+# Supports vault_gitlab_runner_token (preferred) or vault_gitlab_runner_registration_token.
+gitlab_runner_token: "{{ vault_gitlab_runner_token | default(vault_gitlab_runner_registration_token | default('')) }}"
+
+gitlab_runner_config_dir: "/etc/gitlab-runner"
+gitlab_runner_certs_dir: "{{ gitlab_runner_config_dir }}/certs"
+gitlab_runner_root_ca_src: "{{ distribute_certs_dest_dir | default('/etc/ssl/devops-lab') }}/root-ca.crt"
+gitlab_runner_root_ca_dest: "{{ gitlab_runner_certs_dir }}/root-ca.crt"
+
+gitlab_runner_concurrent: 2
+gitlab_runner_check_interval: 0
+gitlab_runner_default_image: "docker:27-cli"
+gitlab_runner_pull_policy: "if-not-present"
+gitlab_runner_privileged: false
+
+# Security: when the Docker socket is mounted, restrict this runner to
+# protected branches and tagged jobs only.
+gitlab_runner_mount_docker_socket: true
+gitlab_runner_locked: true
+gitlab_runner_run_untagged: false
+gitlab_runner_access_level: "ref_protected"
+
+gitlab_runner_extra_volumes: []

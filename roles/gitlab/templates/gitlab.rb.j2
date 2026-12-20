@@ -1,0 +1,34 @@
+# Managed by Ansible (roles/gitlab). Do not edit manually.
+external_url '{{ gitlab_external_url }}'
+
+# Initial root password sourced from Ansible Vault (no_log enforced).
+gitlab_rails['initial_root_password'] = '{{ gitlab_root_password }}'
+gitlab_rails['time_zone'] = '{{ gitlab_timezone }}'
+
+# SSH access port exposed by Docker Compose.
+gitlab_rails['gitlab_shell_ssh_port'] = {{ gitlab_ssh_port }}
+
+# Native HTTPS using internal PKI wildcard certificate chain.
+letsencrypt['enable'] = false
+nginx['enable'] = true
+nginx['redirect_http_to_https'] = true
+nginx['ssl_certificate'] = '/etc/gitlab/ssl/{{ gitlab_hostname }}.crt'
+nginx['ssl_certificate_key'] = '/etc/gitlab/ssl/{{ gitlab_hostname }}.key'
+nginx['ssl_protocols'] = 'TLSv1.2 TLSv1.3'
+
+# Container registry: Harbor (harbor.devops.lab) is used as the lab registry.
+registry['enable'] = {{ 'true' if gitlab_registry_enabled | bool else 'false' }}
+
+# Prometheus metrics exposure for monitoring stack scraping.
+prometheus_monitoring['enable'] = {{ 'true' if gitlab_prometheus_enabled | bool else 'false' }}
+{% if gitlab_prometheus_enabled | bool %}
+prometheus['listen_address'] = '0.0.0.0:{{ gitlab_prometheus_port }}'
+{% endif %}
+gitlab_exporter['enable'] = {{ 'true' if gitlab_exporter_enabled | bool else 'false' }}
+{% if gitlab_exporter_enabled | bool %}
+gitlab_exporter['listen_address'] = '0.0.0.0'
+{% endif %}
+node_exporter['enable'] = {{ 'true' if gitlab_node_exporter_enabled | bool else 'false' }}
+{% if gitlab_node_exporter_enabled | bool %}
+node_exporter['listen_address'] = '0.0.0.0:{{ gitlab_node_exporter_port }}'
+{% endif %}

@@ -1,0 +1,90 @@
+---
+- name: Validate GitLab Runner vault token is defined
+  ansible.builtin.assert:
+    that:
+      - gitlab_runner_token is defined
+      - gitlab_runner_token | length > 0
+    fail_msg: "vault_gitlab_runner_token (or vault_gitlab_runner_registration_token) must be defined in Ansible Vault."
+  no_log: true
+
+- name: Check internal Root CA certificate exists on runner host
+  ansible.builtin.stat:
+    path: "{{ gitlab_runner_root_ca_src }}"
+  register: gitlab_runner_ca_stat
+
+- name: Fail if internal Root CA certificate is missing
+  ansible.builtin.assert:
+    that:
+      - gitlab_runner_ca_stat.stat.exists
+    fail_msg: "Required Root CA missing: {{ gitlab_runner_root_ca_src }}. Run distribute_certs or trust_ca first."
+
+- name: Ensure GitLab Runner configuration and certs directories exist
+  ansible.builtin.file:
+    path: "{{ item.path }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "{{ item.mode }}"
+  loop:
+    - path: "{{ gitlab_runner_config_dir }}"
+      mode: "0755"
+    - path: "{{ gitlab_runner_certs_dir }}"
+      mode: "0755"
+
+- name: Copy internal Root CA into GitLab Runner certs directory
+  ansible.builtin.copy:
+    src: "{{ gitlab_runner_root_ca_src }}"
+    dest: "{{ gitlab_runner_root_ca_dest }}"
+    remote_src: true
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart GitLab Runner
+
+- name: Copy internal Root CA as GitLab hostname cert for runner TLS validation
+  ansible.builtin.copy:
+    src: "{{ gitlab_runner_root_ca_src }}"
+    dest: "{{ gitlab_runner_certs_dir }}/{{ gitlab_runner_gitlab_hostname }}.crt"
+    remote_src: true
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart GitLab Runner
+
+- name: Render GitLab Runner config.toml
+  ansible.builtin.template:
+    src: config.toml.j2
+    dest: "{{ gitlab_runner_config_dir }}/config.toml"
+    owner: root
+    group: root
+    mode: "0600"
+  no_log: true
+  notify: Restart GitLab Runner
+
+- name: Check if GitLab Runner container already exists
+  ansible.builtin.command:
+    cmd: "docker inspect -f '{{ '{{' }}.State.Running{{ '}}' }}' {{ gitlab_runner_container_name }}"
+  register: gitlab_runner_container_state
+  changed_when: false
+  failed_when: false
+
+- name: Start GitLab Runner container
+  ansible.builtin.command:
+    cmd: >-
+      docker run -d
+      --name {{ gitlab_runner_container_name }}
+      --restart unless-stopped
+      -v {{ gitlab_runner_config_dir }}:/etc/gitlab-runner
+      -v {{ gitlab_runner_root_ca_dest }}:{{ gitlab_runner_root_ca_dest }}:ro
+      {% if gitlab_runner_mount_docker_socket | bool %}-v /var/run/docker.sock:/var/run/docker.sock{% endif %}
+      {{ gitlab_runner_image }}
+  when: gitlab_runner_container_state.rc != 0
+  changed_when: true
+
+- name: Ensure existing GitLab Runner container is running
+  ansible.builtin.command:
+    cmd: "docker start {{ gitlab_runner_container_name }}"
+  when:
+    - gitlab_runner_container_state.rc == 0
+    - gitlab_runner_container_state.stdout | trim != 'true'
+  changed_when: true

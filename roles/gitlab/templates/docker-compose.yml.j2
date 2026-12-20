@@ -1,0 +1,29 @@
+services:
+  gitlab:
+    image: {{ gitlab_image }}
+    container_name: {{ gitlab_container_name }}
+    restart: unless-stopped
+    hostname: {{ gitlab_hostname }}
+    shm_size: "{{ gitlab_shm_size }}"
+    environment:
+      TZ: "{{ gitlab_timezone }}"
+    ports:
+      - "{{ gitlab_http_port }}:80"
+      - "{{ gitlab_https_port }}:443"
+      - "{{ gitlab_ssh_port }}:22"
+{% if gitlab_prometheus_enabled | bool %}
+      - "{{ gitlab_prometheus_port }}:{{ gitlab_prometheus_port }}"
+{% endif %}
+{% if gitlab_node_exporter_enabled | bool %}
+      - "{{ gitlab_node_exporter_port }}:{{ gitlab_node_exporter_port }}"
+{% endif %}
+    volumes:
+      - "{{ gitlab_config_dir }}:/etc/gitlab"
+      - "{{ gitlab_logs_dir }}:/var/log/gitlab"
+      - "{{ gitlab_data_dir }}:/var/opt/gitlab"
+    healthcheck:
+      test: ["CMD", "curl", "-fsSk", "{{ gitlab_external_url }}/-/readiness"]
+      interval: 30s
+      timeout: 10s
+      retries: 10
+      start_period: 120s

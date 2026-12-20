@@ -1,0 +1,126 @@
+---
+- name: Validate GitLab vault root password is defined
+  ansible.builtin.assert:
+    that:
+      - gitlab_root_password is defined
+      - gitlab_root_password | length > 0
+    fail_msg: "vault_gitlab_root_password must be defined in Ansible Vault."
+  no_log: true
+
+- name: Check GitLab TLS certificate, key, and root CA exist
+  ansible.builtin.stat:
+    path: "{{ item }}"
+  loop:
+    - "{{ gitlab_ssl_cert_src }}"
+    - "{{ gitlab_ssl_key_src }}"
+    - "{{ gitlab_root_ca_src }}"
+  register: gitlab_tls_stats
+
+- name: Fail if required GitLab TLS files are missing
+  ansible.builtin.assert:
+    that:
+      - item.stat.exists
+    fail_msg: "Required TLS file missing: {{ item.item }}. Run distribute_certs before gitlab."
+  loop: "{{ gitlab_tls_stats.results }}"
+  loop_control:
+    label: "{{ item.item }}"
+
+- name: Ensure GitLab directories exist
+  ansible.builtin.file:
+    path: "{{ item.path }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "{{ item.mode }}"
+  loop:
+    - path: "{{ gitlab_install_dir }}"
+      mode: "0755"
+    - path: "{{ gitlab_config_dir }}"
+      mode: "0775"
+    - path: "{{ gitlab_ssl_dir }}"
+      mode: "0700"
+    - path: "{{ gitlab_trusted_certs_dir }}"
+      mode: "0755"
+    - path: "{{ gitlab_logs_dir }}"
+      mode: "0755"
+    - path: "{{ gitlab_data_dir }}"
+      mode: "0755"
+
+- name: Copy TLS certificate bundle into GitLab ssl directory
+  ansible.builtin.copy:
+    src: "{{ gitlab_ssl_cert_src }}"
+    dest: "{{ gitlab_ssl_dir }}/{{ gitlab_hostname }}.crt"
+    remote_src: true
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Reconfigure GitLab
+
+- name: Copy TLS private key into GitLab ssl directory
+  ansible.builtin.copy:
+    src: "{{ gitlab_ssl_key_src }}"
+    dest: "{{ gitlab_ssl_dir }}/{{ gitlab_hostname }}.key"
+    remote_src: true
+    owner: root
+    group: root
+    mode: "0600"
+  no_log: true
+  notify: Reconfigure GitLab
+
+- name: Copy internal root CA into GitLab trusted-certs directory
+  ansible.builtin.copy:
+    src: "{{ gitlab_root_ca_src }}"
+    dest: "{{ gitlab_trusted_certs_dir }}/devops-lab-root-ca.crt"
+    remote_src: true
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Reconfigure GitLab
+
+- name: Render GitLab Omnibus configuration (gitlab.rb)
+  ansible.builtin.template:
+    src: gitlab.rb.j2
+    dest: "{{ gitlab_config_dir }}/gitlab.rb"
+    owner: root
+    group: root
+    mode: "0600"
+  no_log: true
+  notify: Reconfigure GitLab
+
+- name: Render GitLab Docker Compose file
+  ansible.builtin.template:
+    src: docker-compose.yml.j2
+    dest: "{{ gitlab_install_dir }}/docker-compose.yml"
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart GitLab
+
+- name: Check if GitLab container is already running
+  ansible.builtin.command:
+    cmd: "docker inspect -f '{{ '{{' }}.State.Running{{ '}}' }}' {{ gitlab_container_name }}"
+  register: gitlab_container_state
+  changed_when: false
+  failed_when: false
+
+- name: Start GitLab CE stack with Docker Compose
+  ansible.builtin.command:
+    cmd: "docker compose -f {{ gitlab_install_dir }}/docker-compose.yml up -d"
+    chdir: "{{ gitlab_install_dir }}"
+  when: gitlab_container_state.rc != 0 or gitlab_container_state.stdout | trim != 'true'
+  changed_when: true
+
+- name: Flush handlers before readiness check
+  ansible.builtin.meta: flush_handlers
+
+- name: Wait for GitLab HTTPS readiness endpoint
+  ansible.builtin.uri:
+    url: "{{ gitlab_external_url }}/-/readiness"
+    method: GET
+    validate_certs: "{{ gitlab_health_validate_certs }}"
+    status_code: 200
+  register: gitlab_readiness
+  until: gitlab_readiness.status == 200
+  retries: "{{ gitlab_health_retries }}"
+  delay: "{{ gitlab_health_delay }}"
+  changed_when: false

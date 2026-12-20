@@ -1,0 +1,16 @@
+---
+- name: Deploy GitLab CE with native HTTPS and Prometheus metrics
+  hosts: gitlab
+  become: true
+  gather_facts: true
+
+  roles:
+    - role: gitlab
+
+- name: Deploy Docker GitLab Runner with internal Root CA trust
+  hosts: gitlab_runner
+  become: true
+  gather_facts: true
+
+  roles:
+    - role: gitlab_runner

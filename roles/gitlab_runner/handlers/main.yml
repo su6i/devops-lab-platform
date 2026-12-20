@@ -1,0 +1,5 @@
+---
+- name: Restart GitLab Runner
+  ansible.builtin.command:
+    cmd: "docker restart {{ gitlab_runner_container_name }}"
+  changed_when: true

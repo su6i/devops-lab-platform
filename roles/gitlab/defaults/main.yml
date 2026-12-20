@@ -1,0 +1,43 @@
+---
+# Default variables for the GitLab CE role (Docker Compose deployment).
+
+gitlab_ce_version: "{{ versions.gitlab_ce | default('17.9.2-ce.0', true) }}"
+gitlab_image: "gitlab/gitlab-ce:{{ gitlab_ce_version }}"
+
+gitlab_hostname: "{{ gitlab.hostname | default('gitlab.' ~ lab_domain | default('devops.lab')) }}"
+gitlab_external_url: "https://{{ gitlab_hostname }}"
+gitlab_container_name: "gitlab"
+
+gitlab_install_dir: "/opt/gitlab"
+gitlab_config_dir: "/srv/gitlab/config"
+gitlab_logs_dir: "/srv/gitlab/logs"
+gitlab_data_dir: "/srv/gitlab/data"
+gitlab_ssl_dir: "{{ gitlab_config_dir }}/ssl"
+gitlab_trusted_certs_dir: "{{ gitlab_config_dir }}/trusted-certs"
+
+gitlab_http_port: 80
+gitlab_https_port: 443
+gitlab_ssh_port: 2222
+gitlab_shm_size: "256m"
+
+gitlab_ssl_cert_src: "{{ distribute_certs_dest_dir | default('/etc/ssl/devops-lab') }}/fullchain.pem"
+gitlab_ssl_key_src: "{{ distribute_certs_dest_dir | default('/etc/ssl/devops-lab') }}/wildcard.key"
+gitlab_root_ca_src: "{{ distribute_certs_dest_dir | default('/etc/ssl/devops-lab') }}/root-ca.crt"
+
+# Provided via Ansible Vault (never commit plaintext secrets).
+gitlab_root_password: "{{ vault_gitlab_root_password }}"
+
+# Container registry is served externally by Harbor (harbor.devops.lab).
+gitlab_registry_enabled: false
+
+# Prometheus metrics exposure for observability stack scraping.
+gitlab_prometheus_enabled: true
+gitlab_prometheus_port: 9090
+gitlab_node_exporter_enabled: true
+gitlab_node_exporter_port: 9100
+gitlab_exporter_enabled: true
+
+gitlab_timezone: "UTC"
+gitlab_health_retries: 40
+gitlab_health_delay: 15
+gitlab_health_validate_certs: true
