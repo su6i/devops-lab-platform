@@ -83,29 +83,25 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
   test-python:
-    name: Python Tests
+    name: Python Tests & Lint
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Set up Python
-        uses: actions/setup-python@v5
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
         with:
-          python-version: "3.12"
+          enable-cache: true
 
-      - name: Run pytest when test suites exist
+      - name: Run app tests and ruff
+        if: hashFiles('app/pyproject.toml') != ''
         run: |
-          targets=""
-          if [ -d "app/tests" ]; then
-            targets="$targets app/tests"
-          fi
-          if [ -d "mcp/tests" ]; then
-            targets="$targets mcp/tests"
-          fi
-          if [ -z "$targets" ]; then
-            echo "No app/tests or mcp/tests directories found; skipping pytest."
-            exit 0
-          fi
-          python -m pip install --upgrade pip pytest
-          pytest -q $targets
+          uv run --directory app pytest -q
+          uv run --directory app ruff check .
+
+      - name: Run MCP server tests and ruff
+        if: hashFiles('mcp/pyproject.toml') != ''
+        run: |
+          uv run --directory mcp pytest -q
+          uv run --directory mcp ruff check .

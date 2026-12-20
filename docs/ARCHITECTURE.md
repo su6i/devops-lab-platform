@@ -118,19 +118,19 @@ Harbor (`harbor.devops.lab`) acts as the internal container registry with integr
   - Harbor and GitLab exporter endpoints where enabled
 - **Visualization and Alerting:** Grafana (`grafana.devops.lab`) presents dashboards for host health, Swarm service availability, Traefik ingress traffic, and certificate expiration windows. Alerts target expiring TLS certificates, failing Swarm replicas, high disk usage, and Harbor scan failures.
 
-## 9. Planned MCP Server (`mcp/`)
+## 9. MCP Server (`mcp/`)
 
-A lightweight Python Model Context Protocol (MCP) server is planned under `mcp/` to support safe, auditable operations tooling:
+A lightweight Python stdio JSON-RPC 2.0 Model Context Protocol (MCP) server under `mcp/` supports safe, auditable AI-assisted operations tooling:
 
-- **Scope:** Read-only queries for inventory status, DNS/NTP checks, TLS certificate expiry dates, Harbor Trivy scan summaries, and Prometheus alert state.
-- **Security:** Bound to loopback (`127.0.0.1:8080`) by default, authenticated via `MCP_API_TOKEN` from Ansible Vault, and tested with `pytest` under `mcp/tests` (automatically picked up by GitHub Actions CI once present).
+- **Scope:** Read-only tools for inventory inspection (`list_inventory`), playbook discovery (`list_playbooks`), runbook browsing and retrieval (`list_runbooks`, `read_runbook`), TCP service reachability probes (`check_service_health`), and dry-run Ansible command planning (`plan_ansible_run`).
+- **Security:** Runs over stdio with strict allowlists (`env` in `lab`/`vagrant`, allowlisted probe targets, strict filename and tag validation), rejects path traversal and shell metacharacters, never executes destructive commands, and is tested with `pytest` under `mcp/tests` and linted with `ruff`.
 
 ## 10. Two-Person Collaboration Model
 
 Work is divided into two parallel tracks to minimize merge conflicts and enforce peer review:
 
 - **Track A (Core & Security):** `infra` (DNS, NTP, Ansible control), `pki-root`, `pki-intermediate`, `ecdsa-sk` SSH hardening, Ansible Vault policies, `harbor` + Trivy CVE gate.
-- **Track B (Platform & Delivery):** `gitlab`, `runner01`, `swarm` cluster, `traefik` ingress, Prometheus/Grafana observability stack, `demo-app`, planned `mcp/` server.
+- **Track B (Platform & Delivery):** `gitlab`, `runner01`, `swarm` cluster, `traefik` ingress, Prometheus/Grafana observability stack, `demo-app`, `mcp/` server.
 
 Ansible control paths on `infra` mirror team separation (`/srv/ansible/teams/` with groups `team-pki`, `team-harbor`, `team-swarm`, `team-gitlab`, and production deployments under `/srv/ansible/deploiement/prod`).
 

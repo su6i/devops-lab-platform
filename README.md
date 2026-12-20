@@ -45,7 +45,7 @@ For the full IP/port matrix, TLS trust chain, CVE policy, and Architecture Decis
 - **Secrets Management:** Runtime credentials and tokens are excluded from Git and managed with Ansible Vault (`ansible-vault`). Local defaults are documented in [.env.example](.env.example).
 - **Container Security Gate:** Harbor runs Trivy scanning on push and enforces a configurable severity gate (`HIGH,CRITICAL`) before images are pulled into Docker Swarm.
 - **Observability:** Prometheus scrapes node, Docker, Traefik, and application metrics; Grafana provides dashboards and alerting backed by internal TLS certificates.
-- **Planned MCP Server:** A dedicated Model Context Protocol (MCP) server is planned under `mcp/` to expose read-only lab status, certificate expiry checks, and runbook queries to authorized automation clients.
+- **MCP Server:** A read-safe stdio Model Context Protocol (MCP) server under [mcp/](mcp/README.md) exposes inventory, playbook, runbook, TCP health probe, and dry-run Ansible command planning tools to AI assistants.
 
 ## Repository Layout
 
@@ -53,6 +53,7 @@ For the full IP/port matrix, TLS trust chain, CVE policy, and Architecture Decis
 .
 ├── .github/workflows/ci.yml   # GitHub Actions: yamllint, ansible-lint, shellcheck, gitleaks, pytest
 ├── docs/ARCHITECTURE.md       # Single source of truth architecture and ADRs
+├── mcp/                       # Stdio MCP server for safe AI-assisted lab operations
 ├── inventories/
 │   ├── lab/                   # Proxmox / physical lab inventory (10.2.1.20-40)
 │   └── vagrant/               # Local Vagrant test inventory (192.168.56.20-40)
@@ -70,7 +71,7 @@ For the full IP/port matrix, TLS trust chain, CVE policy, and Architecture Decis
 | Track | Primary Scope | Owned Components |
 | --- | --- | --- |
 | Track A -- Core & Security | Network foundation, identity, trust chain | `infra` (DNS/NTP), `pki-root`, `pki-intermediate`, `ecdsa-sk` SSH hardening, Ansible Vault policies, `harbor` + Trivy gate |
-| Track B -- Platform & Delivery | CI/CD, runtime orchestration, observability | `gitlab`, `runner01`, `swarm` cluster, `traefik` ingress, Prometheus/Grafana stack, demo app, planned `mcp/` server |
+| Track B -- Platform & Delivery | CI/CD, runtime orchestration, observability | `gitlab`, `runner01`, `swarm` cluster, `traefik` ingress, Prometheus/Grafana stack, demo app, `mcp/` server |
 
 Both tracks share pull-request review duties on `playbooks/site.yml`, inventory contracts, and `docs/ARCHITECTURE.md`.
 
