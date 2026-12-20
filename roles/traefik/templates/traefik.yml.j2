@@ -1,0 +1,39 @@
+---
+entryPoints:
+  web:
+    address: ":{{ traefik_http_port }}"
+    http:
+      redirections:
+        entryPoint:
+          to: websecure
+          scheme: https
+          permanent: true
+  websecure:
+    address: ":{{ traefik_https_port }}"
+  metrics:
+    address: ":{{ traefik_metrics_port }}"
+
+api:
+  dashboard: true
+  insecure: false
+
+providers:
+  swarm:
+    endpoint: "unix:///var/run/docker.sock"
+    exposedByDefault: false
+    network: "{{ traefik_app_dev_network }}"
+  file:
+    directory: "/etc/traefik/dynamic"
+    watch: true
+
+metrics:
+  prometheus:
+    entryPoint: metrics
+    addEntryPointsLabels: true
+    addRoutersLabels: true
+    addServicesLabels: true
+
+log:
+  level: "{{ traefik_log_level }}"
+
+accessLog: {}

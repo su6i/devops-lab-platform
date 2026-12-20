@@ -1,0 +1,34 @@
+---
+# Default variables for the Traefik v3 Swarm HTTPS ingress role.
+
+traefik_version: "{{ versions.traefik | default('v3.3', true) }}"
+traefik_image: "traefik:{{ traefik_version }}"
+traefik_stack_name: "traefik"
+traefik_install_dir: "/opt/traefik"
+traefik_dynamic_dir: "{{ traefik_install_dir }}/dynamic"
+
+traefik_domain: "{{ lab_domain | default('devops.lab') }}"
+traefik_http_port: "{{ traefik.http_port | default(80) }}"
+traefik_https_port: "{{ traefik.https_port | default(443) }}"
+traefik_metrics_port: 8082
+
+# Wildcard PKI TLS certificate and key (provisioned by distribute_certs)
+traefik_ssl_cert_src: "{{ distribute_certs_dest_dir | default('/etc/ssl/devops-lab') }}/fullchain.pem"
+traefik_ssl_key_src: "{{ distribute_certs_dest_dir | default('/etc/ssl/devops-lab') }}/wildcard.key"
+traefik_secret_cert_name: "traefik_tls_cert"
+traefik_secret_key_name: "traefik_tls_key"
+
+# Overlay networks attached to Traefik
+traefik_app_dev_network: "{{ app.environments.dev.overlay_name | default('app-dev_net') }}"
+traefik_monitoring_network: "monitoring_net"
+
+# Routing targets
+traefik_app_dev_host: "{{ app.environments.dev.hostname | default('app-dev.' ~ traefik_domain) }}"
+traefik_app_dev_backend_url: "http://{{ app.environments.dev.backend_alias | default('demo-dev') }}:{{ app.container_port | default(8000) }}"
+traefik_dashboard_host: "traefik.{{ traefik_domain }}"
+traefik_dashboard_basic_auth_users: []
+
+# Placement and logging
+traefik_replicas: 1
+traefik_placement_constraint: "node.role == worker"
+traefik_log_level: "INFO"

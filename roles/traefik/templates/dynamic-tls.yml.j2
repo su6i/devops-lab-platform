@@ -1,0 +1,43 @@
+---
+tls:
+  certificates:
+    - certFile: "/run/secrets/{{ traefik_secret_cert_name }}"
+      keyFile: "/run/secrets/{{ traefik_secret_key_name }}"
+  options:
+    default:
+      minVersion: VersionTLS12
+
+http:
+  routers:
+    app-dev:
+      rule: "Host(`{{ traefik_app_dev_host }}`)"
+      entryPoints:
+        - websecure
+      tls: {}
+      service: app-dev
+    traefik-dashboard:
+      rule: "Host(`{{ traefik_dashboard_host }}`)"
+      entryPoints:
+        - websecure
+      tls: {}
+      service: api@internal
+{% if traefik_dashboard_basic_auth_users | length > 0 %}
+      middlewares:
+        - traefik-auth
+{% endif %}
+
+{% if traefik_dashboard_basic_auth_users | length > 0 %}
+  middlewares:
+    traefik-auth:
+      basicAuth:
+        users:
+{% for user in traefik_dashboard_basic_auth_users %}
+          - "{{ user }}"
+{% endfor %}
+{% endif %}
+
+  services:
+    app-dev:
+      loadBalancer:
+        servers:
+          - url: "{{ traefik_app_dev_backend_url }}"

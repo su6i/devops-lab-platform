@@ -1,0 +1,43 @@
+---
+# Default variables for the Docker Swarm cluster bootstrap role.
+
+docker_swarm_apt_packages:
+  - ca-certificates
+  - curl
+  - gnupg
+
+docker_swarm_engine_version: "{{ versions.docker_engine | default('', true) }}"
+docker_swarm_compose_version: "{{ versions.compose_plugin | default('', true) }}"
+docker_swarm_gpg_key_url: "https://download.docker.com/linux/{{ ansible_distribution | lower }}/gpg"
+docker_swarm_gpg_key_path: "/etc/apt/keyrings/docker.asc"
+docker_swarm_repo_arch: "{{ 'amd64' if ansible_architecture == 'x86_64' else 'arm64' if ansible_architecture == 'aarch64' else ansible_architecture }}"
+
+# Docker daemon configuration
+docker_swarm_metrics_enabled: true
+docker_swarm_metrics_addr: "0.0.0.0:9323"
+docker_swarm_log_driver: "json-file"
+docker_swarm_log_max_size: "10m"
+docker_swarm_log_max_file: "3"
+
+# Swarm topology
+docker_swarm_init_manager: "swarm-manager01"
+docker_swarm_managers_group: "swarm_managers"
+docker_swarm_workers_group: "swarm_workers"
+docker_swarm_advertise_addr: "{{ ansible_host | default(ansible_default_ipv4.address) }}"
+
+# Encrypted overlay networks
+docker_swarm_overlay_networks:
+  - name: "{{ app.environments.dev.overlay_name | default('app-dev_net') }}"
+    subnet: "{{ app.environments.dev.overlay_cidr | default('172.30.21.0/24') }}"
+    encrypted: true
+    attachable: true
+  - name: "monitoring_net"
+    subnet: ""
+    encrypted: true
+    attachable: true
+
+# Optional Harbor pull-only authentication (enable once robot credentials are in Vault)
+docker_swarm_harbor_login_enabled: false
+docker_swarm_harbor_hostname: "{{ harbor.hostname | default('harbor.' ~ lab_domain | default('devops.lab')) }}"
+docker_swarm_harbor_pull_user: "{{ vault_harbor_swarm_pull_user | default('') }}"
+docker_swarm_harbor_pull_token: "{{ vault_harbor_swarm_pull_token | default('') }}"

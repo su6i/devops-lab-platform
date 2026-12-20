@@ -1,0 +1,16 @@
+---
+- name: Bootstrap Docker Swarm cluster and encrypted overlay networks
+  hosts: swarm
+  become: true
+  gather_facts: true
+
+  roles:
+    - role: docker_swarm
+
+- name: Deploy Traefik v3 HTTPS ingress stack on Docker Swarm
+  hosts: swarm_managers[0]
+  become: true
+  gather_facts: true
+
+  roles:
+    - role: traefik

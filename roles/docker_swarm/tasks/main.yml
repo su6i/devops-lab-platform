@@ -1,0 +1,178 @@
+---
+- name: Install Docker repository prerequisite packages
+  ansible.builtin.apt:
+    name: "{{ docker_swarm_apt_packages }}"
+    state: present
+    update_cache: true
+
+- name: Ensure APT keyrings directory exists
+  ansible.builtin.file:
+    path: /etc/apt/keyrings
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Download Docker official GPG key
+  ansible.builtin.get_url:
+    url: "{{ docker_swarm_gpg_key_url }}"
+    dest: "{{ docker_swarm_gpg_key_path }}"
+    mode: "0644"
+    force: false
+
+- name: Configure Docker APT repository
+  ansible.builtin.copy:
+    dest: /etc/apt/sources.list.d/docker.list
+    content: >-
+      deb [arch={{ docker_swarm_repo_arch }} signed-by={{ docker_swarm_gpg_key_path }}]
+      https://download.docker.com/linux/{{ ansible_distribution | lower }}
+      {{ ansible_distribution_release }} stable
+    owner: root
+    group: root
+    mode: "0644"
+  register: docker_swarm_apt_repo
+
+- name: Install Docker Engine packages
+  ansible.builtin.apt:
+    name:
+      - "{{ 'docker-ce=' ~ docker_swarm_engine_version if docker_swarm_engine_version | length > 0 else 'docker-ce' }}"
+      - "{{ 'docker-ce-cli=' ~ docker_swarm_engine_version if docker_swarm_engine_version | length > 0 else 'docker-ce-cli' }}"
+      - containerd.io
+      - docker-buildx-plugin
+      - "{{ 'docker-compose-plugin=' ~ docker_swarm_compose_version if docker_swarm_compose_version | length > 0 else 'docker-compose-plugin' }}"
+    state: present
+    update_cache: "{{ docker_swarm_apt_repo.changed }}"
+
+- name: Ensure Docker configuration directory exists
+  ansible.builtin.file:
+    path: /etc/docker
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Render Docker daemon configuration
+  ansible.builtin.template:
+    src: daemon.json.j2
+    dest: /etc/docker/daemon.json
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart Docker
+
+- name: Ensure Docker service is enabled and started
+  ansible.builtin.service:
+    name: docker
+    enabled: true
+    state: started
+
+- name: Flush handlers before Swarm initialization
+  ansible.builtin.meta: flush_handlers
+
+- name: Inspect local Docker Swarm node state
+  ansible.builtin.command:
+    cmd: "docker info --format '{{ '{{' }}.Swarm.LocalNodeState{{ '}}' }}'"
+  register: docker_swarm_state
+  changed_when: false
+
+- name: Initialize Docker Swarm on primary manager
+  ansible.builtin.command:
+    cmd: "docker swarm init --advertise-addr {{ docker_swarm_advertise_addr }}"
+  when:
+    - inventory_hostname == docker_swarm_init_manager
+    - docker_swarm_state.stdout | trim != 'active'
+  changed_when: true
+
+- name: Retrieve Swarm manager join token
+  ansible.builtin.command:
+    cmd: "docker swarm join-token -q manager"
+  register: docker_swarm_manager_token
+  delegate_to: "{{ docker_swarm_init_manager }}"
+  run_once: true
+  changed_when: false
+  no_log: true
+
+- name: Retrieve Swarm worker join token
+  ansible.builtin.command:
+    cmd: "docker swarm join-token -q worker"
+  register: docker_swarm_worker_token
+  delegate_to: "{{ docker_swarm_init_manager }}"
+  run_once: true
+  changed_when: false
+  no_log: true
+
+- name: Join secondary managers to Docker Swarm
+  ansible.builtin.command:
+    cmd: >-
+      docker swarm join
+      --token {{ docker_swarm_manager_token.stdout | trim }}
+      {{ hostvars[docker_swarm_init_manager].docker_swarm_advertise_addr }}:2377
+  when:
+    - inventory_hostname in groups[docker_swarm_managers_group] | default([])
+    - inventory_hostname != docker_swarm_init_manager
+    - docker_swarm_state.stdout | trim != 'active'
+  changed_when: true
+  no_log: true
+
+- name: Join workers to Docker Swarm
+  ansible.builtin.command:
+    cmd: >-
+      docker swarm join
+      --token {{ docker_swarm_worker_token.stdout | trim }}
+      {{ hostvars[docker_swarm_init_manager].docker_swarm_advertise_addr }}:2377
+  when:
+    - inventory_hostname in groups[docker_swarm_workers_group] | default([])
+    - docker_swarm_state.stdout | trim != 'active'
+  changed_when: true
+  no_log: true
+
+- name: Check existing Docker overlay networks on primary manager
+  ansible.builtin.command:
+    cmd: "docker network inspect {{ item.name }}"
+  loop: "{{ docker_swarm_overlay_networks }}"
+  loop_control:
+    label: "{{ item.name }}"
+  register: docker_swarm_network_inspect
+  delegate_to: "{{ docker_swarm_init_manager }}"
+  run_once: true
+  changed_when: false
+  failed_when: false
+
+- name: Create encrypted Docker overlay networks
+  ansible.builtin.command:
+    cmd: >-
+      docker network create
+      --driver overlay
+      {% if item.item.encrypted | default(true) | bool %}--opt encrypted{% endif %}
+      {% if item.item.attachable | default(true) | bool %}--attachable{% endif %}
+      {% if item.item.subnet | default('') | length > 0 %}--subnet {{ item.item.subnet }}{% endif %}
+      {{ item.item.name }}
+  loop: "{{ docker_swarm_network_inspect.results }}"
+  loop_control:
+    label: "{{ item.item.name }}"
+  when: item.rc != 0
+  delegate_to: "{{ docker_swarm_init_manager }}"
+  run_once: true
+  changed_when: true
+
+- name: Verify Docker Swarm cluster nodes
+  ansible.builtin.command:
+    cmd: "docker node ls"
+  register: docker_swarm_nodes
+  delegate_to: "{{ docker_swarm_init_manager }}"
+  run_once: true
+  changed_when: false
+
+- name: Authenticate Docker Swarm nodes to Harbor with pull-only robot account
+  ansible.builtin.command:
+    cmd: >-
+      docker login {{ docker_swarm_harbor_hostname }}
+      --username {{ docker_swarm_harbor_pull_user }}
+      --password-stdin
+    stdin: "{{ docker_swarm_harbor_pull_token }}"
+  when:
+    - docker_swarm_harbor_login_enabled | bool
+    - docker_swarm_harbor_pull_user | length > 0
+    - docker_swarm_harbor_pull_token | length > 0
+  changed_when: false
+  no_log: true

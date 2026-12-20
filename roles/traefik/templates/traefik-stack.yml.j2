@@ -1,0 +1,53 @@
+---
+services:
+  traefik:
+    image: "{{ traefik_image }}"
+    command:
+      - "--configFile=/etc/traefik/traefik.yml"
+    ports:
+      - target: {{ traefik_http_port }}
+        published: {{ traefik_http_port }}
+        protocol: tcp
+        mode: ingress
+      - target: {{ traefik_https_port }}
+        published: {{ traefik_https_port }}
+        protocol: tcp
+        mode: ingress
+      - target: {{ traefik_metrics_port }}
+        published: {{ traefik_metrics_port }}
+        protocol: tcp
+        mode: ingress
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - {{ traefik_install_dir }}/traefik.yml:/etc/traefik/traefik.yml:ro
+      - {{ traefik_dynamic_dir }}:/etc/traefik/dynamic:ro
+    secrets:
+      - {{ traefik_secret_cert_name }}
+      - {{ traefik_secret_key_name }}
+    networks:
+      - {{ traefik_app_dev_network }}
+      - {{ traefik_monitoring_network }}
+    deploy:
+      mode: replicated
+      replicas: {{ traefik_replicas }}
+      placement:
+        constraints:
+          - "{{ traefik_placement_constraint }}"
+      restart_policy:
+        condition: on-failure
+      update_config:
+        parallelism: 1
+        delay: 10s
+        order: start-first
+
+secrets:
+  {{ traefik_secret_cert_name }}:
+    external: true
+  {{ traefik_secret_key_name }}:
+    external: true
+
+networks:
+  {{ traefik_app_dev_network }}:
+    external: true
+  {{ traefik_monitoring_network }}:
+    external: true

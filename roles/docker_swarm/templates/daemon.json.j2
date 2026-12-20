@@ -1,0 +1,11 @@
+{
+{% if docker_swarm_metrics_enabled | bool %}
+  "metrics-addr": "{{ docker_swarm_metrics_addr }}",
+  "experimental": true,
+{% endif %}
+  "log-driver": "{{ docker_swarm_log_driver }}",
+  "log-opts": {
+    "max-size": "{{ docker_swarm_log_max_size }}",
+    "max-file": "{{ docker_swarm_log_max_file }}"
+  }
+}
