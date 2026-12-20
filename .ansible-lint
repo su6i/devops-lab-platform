@@ -1,0 +1,22 @@
+---
+profile: production
+
+exclude_paths:
+  - .git/
+  - .github/
+  - .venv/
+  - .vagrant/
+  - secrets/
+  - pki/private/
+  - inventories/vagrant/
+
+skip_list:
+  - yaml[line-length]
+
+warn_list:
+  - experimental
+  - name[play]
+  - role-name
+
+use_default_rules: true
+strict: true

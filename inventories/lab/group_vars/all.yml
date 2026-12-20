@@ -1,0 +1,104 @@
+---
+# Shared parameters for the devops.lab environment.
+# Never commit secrets here; store credentials in Ansible Vault.
+
+lab_domain: devops.lab
+
+network:
+  address_pool_first: 10.2.1.20
+  address_pool_last: 10.2.1.40
+  vm_cidr: null
+  vm_gateway: null
+  pc_cidr: null
+  pc_gateway: null
+  dns_server: 10.2.1.20
+  dns_upstream: []
+  ntp_server: 10.2.1.20
+  ntp_upstream:
+    - 10.99.99.254
+
+dns_host_labels:
+  pki-intermediate: pki
+  pki-root: root-ca
+
+dns_aliases:
+  dns: infra
+  ntp: infra
+
+# FIDO2 hardware-backed SSH authentication (replaces standard ed25519 keys).
+ansible_user: ansible
+ssh_key_type: ecdsa-sk
+ssh_key_policy:
+  allowed_types:
+    - ecdsa-sk
+  password_authentication: false
+  root_login: false
+
+pki:
+  curve: secp384r1
+  signature_digest: sha384
+  server_sans:
+    - "DNS:devops.lab"
+    - "DNS:*.devops.lab"
+  root_ca_host: pki-root
+  intermediate_ca_host: pki-intermediate
+
+harbor:
+  hostname: "harbor.{{ lab_domain }}"
+  project: devops-lab
+  trivy_enabled: true
+  trivy_severity_gate: "HIGH,CRITICAL"
+  prevent_vulnerable_pull: true
+
+gitlab:
+  hostname: "gitlab.{{ lab_domain }}"
+  runner_host: runner01
+  runner_tags:
+    - docker
+    - lab
+
+traefik:
+  http_port: 80
+  https_port: 443
+  dns_targets:
+    - swarm-worker01
+    - swarm-worker02
+    - swarm-worker03
+
+monitoring:
+  prometheus_hostname: "prometheus.{{ lab_domain }}"
+  grafana_hostname: "grafana.{{ lab_domain }}"
+  retention_days: 15
+  scrape_interval: 15s
+
+ansible_control:
+  host: infra
+  team_root: /srv/ansible/teams
+  team_groups:
+    - team-pki
+    - team-harbor
+    - team-swarm
+    - team-gitlab
+  prod_repo: /srv/ansible/deploiement/prod
+
+app:
+  name: demo-app
+  container_port: 8000
+  health_path: /health
+  environments:
+    dev:
+      hostname: "app-dev.{{ lab_domain }}"
+      backend_alias: demo-dev
+      replicas: 1
+      overlay_name: app-dev_net
+      overlay_cidr: 172.30.21.0/24
+
+versions:
+  docker_engine: null
+  compose_plugin: null
+  ansible_core: null
+  harbor: null
+  gitlab_ce: null
+  gitlab_runner: null
+  traefik: null
+  python_base_image: null

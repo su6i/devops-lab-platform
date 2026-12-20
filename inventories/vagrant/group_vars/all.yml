@@ -1,0 +1,56 @@
+---
+# Overrides for the local Vagrant test environment.
+# Uses a single manager and worker node to reduce host memory usage.
+
+lab_domain: vagrant.devops.lab
+
+network:
+  address_pool_first: 192.168.56.20
+  address_pool_last: 192.168.56.40
+  dns_server: 192.168.56.20
+  dns_upstream: []
+  ntp_server: 192.168.56.20
+  ntp_upstream: []
+
+ansible_user: vagrant
+ssh_key_type: ecdsa-sk
+ssh_key_policy:
+  allowed_types:
+    - ecdsa-sk
+  password_authentication: false
+  root_login: false
+
+pki:
+  curve: secp384r1
+  signature_digest: sha384
+  server_sans:
+    - "DNS:vagrant.devops.lab"
+    - "DNS:*.vagrant.devops.lab"
+  root_ca_host: pki-root
+  intermediate_ca_host: pki-intermediate
+
+harbor:
+  hostname: "harbor.{{ lab_domain }}"
+  project: devops-lab
+  trivy_enabled: true
+  trivy_severity_gate: "HIGH,CRITICAL"
+  prevent_vulnerable_pull: true
+
+gitlab:
+  hostname: "gitlab.{{ lab_domain }}"
+  runner_host: runner01
+  runner_tags:
+    - docker
+    - vagrant
+
+traefik:
+  http_port: 80
+  https_port: 443
+  dns_targets:
+    - swarm-worker01
+
+monitoring:
+  prometheus_hostname: "prometheus.{{ lab_domain }}"
+  grafana_hostname: "grafana.{{ lab_domain }}"
+  retention_days: 3
+  scrape_interval: 30s

@@ -1,0 +1,98 @@
+---
+# Master orchestration playbook for devops-lab-pki.
+# Roles are attached as each infrastructure phase is implemented.
+# Usage:
+#   ansible-playbook playbooks/site.yml --tags common,dns,ntp
+#   ansible-playbook playbooks/site.yml -i inventories/vagrant/hosts.ini --check
+
+- name: Apply baseline hardening and SSH policy
+  hosts: all
+  become: true
+  tags:
+    - common
+  tasks:
+    - name: Report target node baseline configuration
+      ansible.builtin.debug:
+        msg: "Baseline phase scheduled for {{ inventory_hostname }} (ssh_key_type={{ ssh_key_type }})"
+
+- name: Configure internal DNS service
+  hosts: infra
+  become: true
+  tags:
+    - dns
+  tasks:
+    - name: Report DNS service target
+      ansible.builtin.debug:
+        msg: "DNS phase scheduled for {{ inventory_hostname }} ({{ lab_domain }})"
+
+- name: Configure internal NTP service
+  hosts: infra
+  become: true
+  tags:
+    - ntp
+  tasks:
+    - name: Report NTP service target
+      ansible.builtin.debug:
+        msg: "NTP phase scheduled for {{ inventory_hostname }}"
+
+- name: Configure two-tier PKI (root and intermediate CA)
+  hosts: pki
+  become: true
+  tags:
+    - pki
+  tasks:
+    - name: Report PKI node role
+      ansible.builtin.debug:
+        msg: "PKI phase scheduled for {{ inventory_hostname }} (curve={{ pki.curve }})"
+
+- name: Deploy Harbor container registry with Trivy scanning
+  hosts: harbor
+  become: true
+  tags:
+    - harbor
+  tasks:
+    - name: Report Harbor deployment target
+      ansible.builtin.debug:
+        msg: "Harbor phase scheduled for {{ harbor.hostname }} (trivy_gate={{ harbor.trivy_severity_gate }})"
+
+- name: Deploy GitLab CE and runner
+  hosts:
+    - gitlab
+    - gitlab_runner
+  become: true
+  tags:
+    - gitlab
+  tasks:
+    - name: Report GitLab deployment target
+      ansible.builtin.debug:
+        msg: "GitLab phase scheduled for {{ inventory_hostname }}"
+
+- name: Initialize and join Docker Swarm cluster
+  hosts: swarm
+  become: true
+  tags:
+    - swarm
+  tasks:
+    - name: Report Swarm node role
+      ansible.builtin.debug:
+        msg: "Swarm phase scheduled for {{ inventory_hostname }}"
+
+- name: Deploy Traefik TLS ingress on Swarm
+  hosts: swarm_managers[0]
+  become: true
+  tags:
+    - traefik
+  tasks:
+    - name: Report Traefik ingress target
+      ansible.builtin.debug:
+        msg: "Traefik phase scheduled for {{ inventory_hostname }}"
+
+- name: Deploy Prometheus and Grafana observability stack
+  hosts: swarm_managers[0]
+  become: true
+  tags:
+    - monitoring
+  tasks:
+    - name: Report monitoring stack target
+      ansible.builtin.debug:
+        msg: "Monitoring phase scheduled for {{ monitoring.prometheus_hostname }} and {{ monitoring.grafana_hostname }}"

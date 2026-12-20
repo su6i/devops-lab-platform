@@ -1,0 +1,111 @@
+---
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+      - "feat/**"
+      - "fix/**"
+      - "chore/**"
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  lint-yaml:
+    name: YAML Lint
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install yamllint
+        run: python -m pip install --upgrade pip yamllint
+
+      - name: Run yamllint
+        run: yamllint -c .yamllint.yml .
+
+  lint-ansible:
+    name: Ansible Lint
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install ansible-core and ansible-lint
+        run: python -m pip install --upgrade pip ansible-core ansible-lint
+
+      - name: Run ansible-lint
+        run: ansible-lint -c .ansible-lint playbooks/
+
+  lint-shell:
+    name: ShellCheck
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Run ShellCheck on shell scripts
+        run: |
+          scripts=$(find . -type f -name "*.sh" -not -path "./.git/*")
+          if [ -z "$scripts" ]; then
+            echo "No shell scripts found; skipping ShellCheck."
+            exit 0
+          fi
+          shellcheck $scripts
+
+  secret-scan:
+    name: Gitleaks Secret Scan
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Run Gitleaks
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  test-python:
+    name: Python Tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Run pytest when test suites exist
+        run: |
+          targets=""
+          if [ -d "app/tests" ]; then
+            targets="$targets app/tests"
+          fi
+          if [ -d "mcp/tests" ]; then
+            targets="$targets mcp/tests"
+          fi
+          if [ -z "$targets" ]; then
+            echo "No app/tests or mcp/tests directories found; skipping pytest."
+            exit 0
+          fi
+          python -m pip install --upgrade pip pytest
+          pytest -q $targets
