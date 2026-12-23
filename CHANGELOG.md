@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Removed hard-coded `docker`/`lab` runner tags from `app/.gitlab-ci.yml` so jobs run on the shared online GitLab Runner.
 - Explicit `workflow: rules:` in `app/.gitlab-ci.yml` enabling push pipelines on default branch and manual web runs.
 - Root `.gitlab-ci.yml` entrypoint including `/app/.gitlab-ci.yml` so GitLab auto-detects the pipeline on every push.
 - Side-by-side CV showcase page (`app/templates/index.html`) for both contributors with GitHub, LinkedIn, and portfolio links, `app/.dockerignore`, HTML content negotiation in `app/main.py`, and optional `precheck` stage in `app/.gitlab-ci.yml`.
