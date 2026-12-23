@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Passed `ansible_user=amir` in `deploy_dev` and `promote_prod` jobs of `app/.gitlab-ci.yml`.
 - Configured `deploy_dev` and `promote_prod` in `app/.gitlab-ci.yml` to use `SSH_PRIVATE_KEY` with `ANSIBLE_HOST_KEY_CHECKING: "false"`.
 - Removed hard-coded `docker`/`lab` runner tags from `app/.gitlab-ci.yml` so jobs run on the shared online GitLab Runner.
 - Explicit `workflow: rules:` in `app/.gitlab-ci.yml` enabling push pipelines on default branch and manual web runs.
