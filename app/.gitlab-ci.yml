@@ -19,11 +19,11 @@ variables:
   HARBOR_REGISTRY: "harbor.devops.lab"
   HARBOR_DEV_PROJECT: "dev"
   HARBOR_PROD_PROJECT: "prod"
-  APP_NAME: "demo-app"
+  APP_NAME: "cv"
   APP_VERSION: "${CI_COMMIT_SHORT_SHA}"
   IMAGE_TAG: "${HARBOR_REGISTRY}/${HARBOR_DEV_PROJECT}/${APP_NAME}:${CI_COMMIT_SHA}"
   PROD_IMAGE_TAG: "${HARBOR_REGISTRY}/${HARBOR_PROD_PROJECT}/${APP_NAME}:${CI_COMMIT_SHA}"
-  IMAGE_TAR: "demo-app-${CI_COMMIT_SHA}.tar"
+  IMAGE_TAR: "cv-${CI_COMMIT_SHA}.tar"
   TRIVY_SEVERITY: "CRITICAL,HIGH"
 
 precheck:
@@ -138,7 +138,7 @@ deploy_dev:
       -e "harbor_pull_token=${HARBOR_SWARM_PULL_TOKEN}"
   environment:
     name: dev
-    url: https://app-dev.devops.lab
+    url: https://cv-dev.devops.lab
 
 promote_prod:
   stage: promote_prod
@@ -149,9 +149,10 @@ promote_prod:
     - job: deploy_dev
   variables:
     ANSIBLE_HOST_KEY_CHECKING: "false"
-  when: manual
   rules:
     - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+      when: manual
+      allow_failure: true
   script:
     - chmod 600 "${SSH_PRIVATE_KEY}"
     - ansible-playbook
@@ -165,4 +166,4 @@ promote_prod:
       -e "harbor_pull_token=${HARBOR_SWARM_PULL_TOKEN}"
   environment:
     name: prod
-    url: https://app.devops.lab
+    url: https://cv.devops.lab
