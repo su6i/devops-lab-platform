@@ -124,10 +124,12 @@ deploy_dev:
     - job: push
       artifacts: true
   variables:
-    ANSIBLE_HOST_KEY_CHECKING: "true"
+    ANSIBLE_HOST_KEY_CHECKING: "false"
   script:
+    - chmod 600 "${SSH_PRIVATE_KEY}"
     - ansible-playbook
       -i inventories/lab/hosts.ini
+      --private-key "${SSH_PRIVATE_KEY}"
       playbooks/deploy-app.yml
       -e "app_image=${APP_IMAGE_DIGEST}"
       -e "app_env=dev"
@@ -144,12 +146,16 @@ promote_prod:
     - job: push
       artifacts: true
     - job: deploy_dev
+  variables:
+    ANSIBLE_HOST_KEY_CHECKING: "false"
   when: manual
   rules:
     - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
   script:
+    - chmod 600 "${SSH_PRIVATE_KEY}"
     - ansible-playbook
       -i inventories/lab/hosts.ini
+      --private-key "${SSH_PRIVATE_KEY}"
       playbooks/deploy-app.yml
       -e "app_image=${APP_IMAGE_DIGEST}"
       -e "app_env=prod"
