@@ -71,3 +71,17 @@ def test_metrics_returns_prometheus_format(client) -> None:
     assert 'endpoint="/"' in body
     assert 'endpoint="/health"' in body
     assert "http_request_duration_seconds" in body
+
+
+def test_index_returns_html_for_browser_requests(client) -> None:
+    response = client.get("/", headers={"Accept": "text/html"})
+
+    assert response.status_code == 200
+    assert response.mimetype == "text/html"
+    body = response.get_data(as_text=True)
+    assert "demo-app" in body
+    assert "1.2.3" in body
+    assert "abc123def456" in body
+    assert "test" in body
+    assert "Amir Shirali Pour" in body
+    assert "Nedder Belbia" in body

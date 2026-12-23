@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ app_name }} — Amir Shirali Pour &amp; Nedder Belbia</title>
+  <style>
+    :root {
+      --bg: #070d18;
+      --card: #0f172a;
+      --border: #1e293b;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent2: #a78bfa;
+      --ok: #22c55e;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: radial-gradient(circle at top, #172554 0%, var(--bg) 60%);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 32px 20px;
+    }
+    .container { max-width: 1180px; margin: 0 auto; }
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 24px;
+      padding: 14px 20px;
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+    }
+    .brand { font-size: 1.1rem; font-weight: 700; letter-spacing: -0.01em; }
+    .brand span { color: var(--accent); }
+    .meta { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 0.82rem; color: var(--muted); }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-weight: 600;
+      color: var(--ok);
+      background: rgba(34, 197, 94, 0.12);
+      border: 1px solid rgba(34, 197, 94, 0.3);
+    }
+    .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--ok); }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 20px;
+    }
+    @media (max-width: 860px) { .grid { grid-template-columns: 1fr; } }
+    .cv-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 28px;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.4);
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+    .cv-card h1 { font-size: 1.45rem; letter-spacing: -0.02em; }
+    .role { color: var(--accent); font-weight: 600; font-size: 0.95rem; margin-top: 4px; }
+    .loc { color: var(--muted); font-size: 0.82rem; margin-top: 4px; }
+    .social { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+    .btn {
+      text-decoration: none;
+      color: var(--text);
+      font-size: 0.82rem;
+      font-weight: 500;
+      padding: 6px 12px;
+      border-radius: 8px;
+      background: rgba(56, 189, 248, 0.1);
+      border: 1px solid rgba(56, 189, 248, 0.25);
+    }
+    .btn:hover { background: rgba(56, 189, 248, 0.22); }
+    .btn.alt {
+      background: rgba(167, 139, 250, 0.1);
+      border-color: rgba(167, 139, 250, 0.28);
+    }
+    h2 {
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--accent2);
+      margin-bottom: 8px;
+    }
+    p, li { font-size: 0.88rem; line-height: 1.5; color: #cbd5e1; }
+    ul { padding-left: 18px; display: flex; flex-direction: column; gap: 6px; }
+    .tags { display: flex; flex-wrap: wrap; gap: 6px; }
+    .tag {
+      font-size: 0.76rem;
+      padding: 4px 9px;
+      border-radius: 6px;
+      background: rgba(30, 41, 59, 0.9);
+      border: 1px solid var(--border);
+      color: #e2e8f0;
+    }
+    .footer {
+      margin-top: 22px;
+      text-align: center;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+    .footer a { color: var(--accent); text-decoration: none; margin: 0 8px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="topbar">
+      <div class="brand">devops.lab / <span>{{ app_name }}</span></div>
+      <div class="meta">
+        <span class="badge"><span class="dot"></span>healthy</span>
+        <span>env: {{ environment }}</span>
+        <span>ver: {{ version }}</span>
+        <span>sha: {{ commit_sha }}</span>
+      </div>
+    </header>
+
+    <main class="grid">
+      <!-- CV 1: Amir Shirali Pour -->
+      <article class="cv-card">
+        <header>
+          <h1>Amir Shirali Pour</h1>
+          <div class="role">Ingénieur DevOps | Kubernetes · Terraform · CI/CD · Python · IA</div>
+          <div class="loc">Montpellier, France · Stage 14 sem. dès le 08/02/2027 · CDI dès juin 2027</div>
+          <div class="social">
+            <a class="btn" href="https://github.com/su6i" target="_blank" rel="noopener">GitHub (@su6i)</a>
+            <a class="btn alt" href="https://linkedin.com/in/su6i" target="_blank" rel="noopener">LinkedIn</a>
+            <a class="btn" href="https://amirshirali.com" target="_blank" rel="noopener">Portfolio</a>
+          </div>
+        </header>
+
+        <section>
+          <h2>Profil</h2>
+          <p>Ingénieur Informatique (Bac+5, Univ. de Montpellier) avec 4+ ans d'automatisation système et réseau en production (200+ switchs Cisco, SLA 99,9%) et un pipeline IA livré pour un assureur. En formation Administrateur Systèmes DevOps (AFPA).</p>
+        </section>
+
+        <section>
+          <h2>Compétences clés</h2>
+          <div class="tags">
+            <span class="tag">Terraform</span><span class="tag">Ansible</span><span class="tag">Kubernetes</span>
+            <span class="tag">Helm</span><span class="tag">Argo CD</span><span class="tag">Docker Swarm</span>
+            <span class="tag">Traefik</span><span class="tag">Harbor + Trivy</span><span class="tag">GitLab CI</span>
+            <span class="tag">GitHub Actions</span><span class="tag">AWS / Azure</span><span class="tag">Python</span>
+            <span class="tag">Prometheus</span><span class="tag">Grafana</span><span class="tag">FastAPI</span>
+          </div>
+        </section>
+
+        <section>
+          <h2>Expériences marquantes</h2>
+          <ul>
+            <li><strong>toHero (Stage M2, 2025)</strong> — Pipeline documentaire (+80% rapidité, -85% coûts) &amp; RAG multi-agents générant 476 scénarios de tests.</li>
+            <li><strong>NISOC (NetDevOps, 2021–2024)</strong> — Automatisation Python/SNMP/Bash de 200+ switchs Cisco (-70% interventions manuelles, SLA 99,9%).</li>
+            <li><strong>NISOC (Python &amp; VoIP, 2017–2019)</strong> — Supervision proactive VoIP (-70% incidents).</li>
+          </ul>
+        </section>
+      </article>
+
+      <!-- CV 2: Lakhdar Nedder Belbia -->
+      <article class="cv-card">
+        <header>
+          <h1>Lakhdar Nedder Belbia</h1>
+          <div class="role">Administrateur Système DevOps | Linux · Terraform · Ansible · Docker · K8s</div>
+          <div class="loc">Montpellier, France · Stage : 08/02/2027 au 05/05/2027</div>
+          <div class="social">
+            <a class="btn" href="https://github.com/Matrix344" target="_blank" rel="noopener">GitHub (@Matrix344)</a>
+            <a class="btn alt" href="https://www.linkedin.com/in/nedder-b-486196313/" target="_blank" rel="noopener">LinkedIn</a>
+            <a class="btn" href="https://github.com/su6i/devops-lab-platform" target="_blank" rel="noopener">Projet devops-lab-platform</a>
+          </div>
+        </header>
+
+        <section>
+          <h2>Profil</h2>
+          <p>En formation Administrateur Systèmes DevOps (AFPA Montpellier), fort d'une solide expérience en support réseau et administration systèmes (Linux, Windows Server, Active Directory, réseaux TCP/IP, DNS, DHCP, VLAN).</p>
+        </section>
+
+        <section>
+          <h2>Compétences clés</h2>
+          <div class="tags">
+            <span class="tag">Terraform</span><span class="tag">Ansible</span><span class="tag">Docker</span>
+            <span class="tag">Kubernetes</span><span class="tag">Helm</span><span class="tag">Argo CD</span>
+            <span class="tag">Harbor</span><span class="tag">Traefik</span><span class="tag">GitLab / GitHub</span>
+            <span class="tag">CI/CD</span><span class="tag">Linux</span><span class="tag">Windows Server</span>
+            <span class="tag">PostgreSQL</span><span class="tag">Python / Bash / PowerShell</span><span class="tag">Grafana</span>
+          </div>
+        </section>
+
+        <section>
+          <h2>Expériences marquantes</h2>
+          <ul>
+            <li><strong>SEWAN (depuis jan. 2023)</strong> — Technicien de support réseau N1, Pérols.</li>
+            <li><strong>Groupe Clinique Pole (2022–2023)</strong> — Technicien Supérieur Système et Réseau, Castelnau-le-Lez.</li>
+            <li><strong>SPIE ICS CHU (2018–2021)</strong> — Technicien de proximité &amp; déploiement, Montpellier.</li>
+          </ul>
+        </section>
+      </article>
+    </main>
+
+    <footer class="footer">
+      <a href="/health">/health</a>
+      <a href="/metrics">/metrics</a>
+      <a href="https://github.com/su6i/devops-lab-platform" target="_blank" rel="noopener">Source sur GitHub</a>
+    </footer>
+  </div>
+</body>
+</html>

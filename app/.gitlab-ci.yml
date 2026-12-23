@@ -1,5 +1,6 @@
 ---
 stages:
+  - precheck
   - lint
   - test
   - build
@@ -9,6 +10,7 @@ stages:
   - promote_prod
 
 variables:
+  ENABLE_PRECHECK: "false"
   HARBOR_REGISTRY: "harbor.devops.lab"
   HARBOR_DEV_PROJECT: "dev"
   HARBOR_PROD_PROJECT: "prod"
@@ -23,6 +25,27 @@ default:
   tags:
     - docker
     - lab
+
+precheck:
+  stage: precheck
+  image: docker:27-cli
+  variables:
+    DOCKER_HOST: "unix:///var/run/docker.sock"
+  rules:
+    - if: '$ENABLE_PRECHECK == "true"'
+  before_script:
+    - docker info
+  script:
+    - CHECK_IMAGE="${HARBOR_REGISTRY}/${HARBOR_DEV_PROJECT}/ci-check:test-${CI_JOB_ID}"
+    - printf '%s' "${HARBOR_PASSWORD}" | docker login "${HARBOR_REGISTRY}" -u "${HARBOR_USER}" --password-stdin
+    - docker pull hello-world:latest
+    - docker tag hello-world:latest "${CHECK_IMAGE}"
+    - docker push "${CHECK_IMAGE}"
+    - docker image rm "${CHECK_IMAGE}"
+    - docker pull "${CHECK_IMAGE}"
+    - docker image rm "${CHECK_IMAGE}"
+  after_script:
+    - docker logout "${HARBOR_REGISTRY}"
 
 lint:
   stage: lint

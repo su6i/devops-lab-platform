@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Side-by-side CV showcase page (`app/templates/index.html`) for both contributors with GitHub, LinkedIn, and portfolio links, `app/.dockerignore`, HTML content negotiation in `app/main.py`, and optional `precheck` stage in `app/.gitlab-ci.yml`.
 - Project branding assets (`assets/project_logo_horizontal.jpg` and LinkedIn-safe `assets/project_logo_square.jpg`) and clickable contributor GitHub profiles in `README.md`.
 - Repository scaffolding with strict English-only, ASCII-only naming, and secret-hygiene rules.
 - Canonical bootloader `CLAUDE.md` and extended `.gitignore` covering Vagrant, Ansible Vault, and PKI private material.
