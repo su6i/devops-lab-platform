@@ -26,11 +26,6 @@ variables:
   IMAGE_TAR: "demo-app-${CI_COMMIT_SHA}.tar"
   TRIVY_SEVERITY: "CRITICAL,HIGH"
 
-default:
-  tags:
-    - docker
-    - lab
-
 precheck:
   stage: precheck
   image: docker:27-cli
