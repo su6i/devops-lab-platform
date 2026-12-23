@@ -82,16 +82,22 @@ ansible_control:
   prod_repo: /srv/ansible/deploiement/prod
 
 app:
-  name: demo-app
+  name: cv
   container_port: 8000
   health_path: /health
   environments:
     dev:
-      hostname: "app-dev.{{ lab_domain }}"
-      backend_alias: demo-dev
+      hostname: "cv-dev.{{ lab_domain }}"
+      backend_alias: cv-dev
       replicas: 1
-      overlay_name: app-dev_net
+      overlay_name: traefik-public
       overlay_cidr: 172.30.21.0/24
+    prod:
+      hostname: "cv.{{ lab_domain }}"
+      backend_alias: cv-prod
+      replicas: 2
+      overlay_name: traefik-public
+      overlay_cidr: 172.30.22.0/24
 
 versions:
   docker_engine: null

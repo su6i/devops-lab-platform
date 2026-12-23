@@ -24,6 +24,14 @@ services:
     deploy:
       mode: replicated
       replicas: {{ app_replicas }}
+      labels:
+        - "traefik.enable=true"
+        - "traefik.swarm.network={{ app_overlay_network }}"
+        - "traefik.http.routers.{{ app_router_name }}.rule=Host(`{{ app_hostname }}`)"
+        - "traefik.http.routers.{{ app_router_name }}.entrypoints=websecure"
+        - "traefik.http.routers.{{ app_router_name }}.tls=true"
+        - "traefik.http.routers.{{ app_router_name }}.service={{ app_router_name }}"
+        - "traefik.http.services.{{ app_router_name }}.loadbalancer.server.port={{ app_container_port }}"
       restart_policy:
         condition: on-failure
       update_config:

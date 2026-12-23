@@ -1,23 +1,30 @@
 ---
-- name: Deploy demo-app stack to Docker Swarm using immutable digest
+- name: Deploy application stack to Docker Swarm using immutable digest
   hosts: swarm_managers[0]
   become: true
   gather_facts: true
 
   vars:
-    app_name: "{{ app.name | default('demo-app') }}"
+    app_name: "{{ app.name | default('cv') }}"
     app_env: "dev"
     app_stack_name: "{{ app_name }}-{{ app_env }}"
+    app_router_name: "{{ app_stack_name }}"
     app_stack_dir: "/opt/stacks/{{ app_stack_name }}"
     app_container_port: "{{ app.container_port | default(8000) }}"
     app_health_path: "{{ app.health_path | default('/health') }}"
-    app_hostname: "{{ app.environments[app_env].hostname | default('app-' ~ app_env ~ '.' ~ (lab_domain | default('devops.lab'))) }}"
-    app_backend_alias: "{{ app.environments[app_env].backend_alias | default('demo-' ~ app_env) }}"
-    app_replicas: "{{ app.environments[app_env].replicas | default(1) }}"
-    app_overlay_network: "{{ app.environments[app_env].overlay_name | default('app-' ~ app_env ~ '_net') }}"
+    app_default_hostname: >-
+      {{
+        (app_name ~ '.' ~ (lab_domain | default('devops.lab')))
+        if app_env == 'prod'
+        else (app_name ~ '-' ~ app_env ~ '.' ~ (lab_domain | default('devops.lab')))
+      }}
+    app_hostname: "{{ app.environments[app_env].hostname | default(app_default_hostname) }}"
+    app_backend_alias: "{{ app.environments[app_env].backend_alias | default(app_name ~ '-' ~ app_env) }}"
+    app_replicas: "{{ app.environments[app_env].replicas | default(2 if app_env == 'prod' else 1) }}"
+    app_overlay_network: "{{ app.environments[app_env].overlay_name | default('traefik-public') }}"
     app_health_url: "https://{{ app_hostname }}{{ app_health_path }}"
     app_health_validate_certs: true
-    app_health_retries: 12
+    app_health_retries: 18
     app_health_delay: 5
     harbor_registry: "{{ harbor.hostname | default('harbor.' ~ (lab_domain | default('devops.lab'))) }}"
     harbor_pull_user: "{{ vault_harbor_swarm_pull_user | default('') }}"
@@ -37,7 +44,7 @@
             )
         fail_msg: >-
           app_image must be specified as an immutable @sha256:<digest> reference
-          or an explicit non-latest tag (for example harbor.devops.lab/dev/demo-app:<sha>).
+          or an explicit non-latest tag (for example harbor.devops.lab/dev/cv:<sha>).
         success_msg: "Validated app_image reference."
 
     - name: Log into Harbor registry with pull-only robot account
@@ -64,7 +71,7 @@
         group: root
         mode: "0750"
 
-    - name: Render demo-app Docker Swarm stack file
+    - name: Render Docker Swarm stack file
       ansible.builtin.template:
         src: demo-app-stack.yml.j2
         dest: "{{ app_stack_dir }}/docker-stack.yml"
@@ -72,7 +79,7 @@
         group: root
         mode: "0640"
 
-    - name: Deploy demo-app stack to Docker Swarm with registry authentication
+    - name: Deploy application stack to Docker Swarm with registry authentication
       ansible.builtin.command:
         argv:
           - docker
@@ -89,7 +96,7 @@
         'Updating' in deploy_app_result.stdout or
         'Removing' in deploy_app_result.stdout
 
-    - name: Verify demo-app health endpoint responds HTTP 200
+    - name: Verify application health endpoint responds HTTP 200
       ansible.builtin.uri:
         url: "{{ app_health_url }}"
         method: GET
