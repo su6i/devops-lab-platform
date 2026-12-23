@@ -131,6 +131,7 @@ deploy_dev:
       -i inventories/lab/hosts.ini
       --private-key "${SSH_PRIVATE_KEY}"
       playbooks/deploy-app.yml
+      -e "ansible_user=amir"
       -e "app_image=${APP_IMAGE_DIGEST}"
       -e "app_env=dev"
       -e "harbor_pull_user=${HARBOR_SWARM_PULL_USER}"
@@ -157,6 +158,7 @@ promote_prod:
       -i inventories/lab/hosts.ini
       --private-key "${SSH_PRIVATE_KEY}"
       playbooks/deploy-app.yml
+      -e "ansible_user=amir"
       -e "app_image=${APP_IMAGE_DIGEST}"
       -e "app_env=prod"
       -e "harbor_pull_user=${HARBOR_SWARM_PULL_USER}"
