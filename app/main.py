@@ -6,7 +6,7 @@ import os
 import time
 from typing import Any
 
-from flask import Flask, Response, g, jsonify, request
+from flask import Flask, Response, g, jsonify, render_template, request
 from prometheus_client import (
     CONTENT_TYPE_LATEST,
     CollectorRegistry,
@@ -21,7 +21,7 @@ def create_app(config: dict[str, Any] | None = None) -> Flask:
     app = Flask(__name__)
 
     app.config.update(
-        APP_NAME=os.getenv("APP_NAME", "demo-app"),
+        APP_NAME=os.getenv("APP_NAME", "cv"),
         APP_VERSION=os.getenv("APP_VERSION", "0.1.0"),
         APP_COMMIT_SHA=os.getenv("APP_COMMIT_SHA", "dev"),
         APP_ENV=os.getenv("APP_ENV", "dev"),
@@ -64,18 +64,30 @@ def create_app(config: dict[str, Any] | None = None) -> Flask:
         return response
 
     @app.get("/")
-    def index() -> tuple[Response, int]:
-        return (
-            jsonify(
-                {
-                    "app": app.config["APP_NAME"],
-                    "version": app.config["APP_VERSION"],
-                    "commit_sha": app.config["APP_COMMIT_SHA"],
-                    "environment": app.config["APP_ENV"],
-                }
-            ),
-            200,
-        )
+    def index() -> tuple[Response | str, int]:
+        payload = {
+            "app": app.config["APP_NAME"],
+            "version": app.config["APP_VERSION"],
+            "commit_sha": app.config["APP_COMMIT_SHA"],
+            "environment": app.config["APP_ENV"],
+        }
+        best = request.accept_mimetypes.best_match(["application/json", "text/html"])
+        if (
+            best == "text/html"
+            and request.accept_mimetypes["text/html"]
+            > request.accept_mimetypes["application/json"]
+        ):
+            return (
+                render_template(
+                    "index.html",
+                    app_name=payload["app"],
+                    version=payload["version"],
+                    commit_sha=payload["commit_sha"],
+                    environment=payload["environment"],
+                ),
+                200,
+            )
+        return jsonify(payload), 200
 
     @app.get("/health")
     def health() -> tuple[Response, int]:

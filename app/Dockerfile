@@ -35,6 +35,7 @@ WORKDIR /app
 
 COPY --from=builder /app/.venv /app/.venv
 COPY --chown=appuser:appuser main.py ./
+COPY --chown=appuser:appuser templates/ ./templates/
 
 USER appuser
 
