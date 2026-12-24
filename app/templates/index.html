@@ -3,213 +3,1007 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{{ app_name }} — Amir Shirali Pour &amp; Nedder Belbia</title>
+  <title>{{ app_name }} — Amir Shirali Pour &amp; Lakhdar Nedder Belbia</title>
   <style>
+    @layer base, layout, components, utilities;
+
     :root {
-      --bg: #070d18;
-      --card: #0f172a;
-      --border: #1e293b;
-      --text: #e2e8f0;
-      --muted: #94a3b8;
-      --accent: #38bdf8;
-      --accent2: #a78bfa;
-      --ok: #22c55e;
+      color-scheme: dark;
+      --bg-canvas: #060b16;
+      --bg-radial-a: rgba(56, 189, 248, 0.14);
+      --bg-radial-b: rgba(139, 92, 246, 0.14);
+      --surface-1: rgba(15, 23, 42, 0.78);
+      --surface-2: rgba(17, 27, 48, 0.92);
+      --surface-chip: rgba(30, 41, 59, 0.72);
+      --surface-stat: rgba(15, 23, 42, 0.65);
+      --border-subtle: rgba(148, 163, 184, 0.16);
+      --border-strong: rgba(148, 163, 184, 0.32);
+      --text-primary: #f1f5f9;
+      --text-secondary: #cbd5e1;
+      --text-muted: #94a3b8;
+      --accent-sky: #38bdf8;
+      --accent-violet: #a78bfa;
+      --accent-ok: #34d399;
+      --accent-warn: #fbbf24;
+      --shadow-card: 0 24px 60px rgba(2, 6, 23, 0.55);
+      --radius-lg: 20px;
+      --radius-md: 12px;
+      --radius-sm: 8px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+      --font-mono: ui-monospace, "SFMono-Regular", Menlo, Monaco, Consolas, monospace;
     }
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background: radial-gradient(circle at top, #172554 0%, var(--bg) 60%);
-      color: var(--text);
-      min-height: 100vh;
-      padding: 32px 20px;
+
+    :root[data-theme="light"] {
+      color-scheme: light;
+      --bg-canvas: #f4f7fb;
+      --bg-radial-a: rgba(14, 165, 233, 0.12);
+      --bg-radial-b: rgba(124, 58, 237, 0.1);
+      --surface-1: rgba(255, 255, 255, 0.88);
+      --surface-2: #ffffff;
+      --surface-chip: #f1f5f9;
+      --surface-stat: #f8fafc;
+      --border-subtle: rgba(15, 23, 42, 0.1);
+      --border-strong: rgba(15, 23, 42, 0.22);
+      --text-primary: #0f172a;
+      --text-secondary: #334155;
+      --text-muted: #475569;
+      --accent-sky: #0284c7;
+      --accent-violet: #6d28d9;
+      --accent-ok: #059669;
+      --accent-warn: #b45309;
+      --shadow-card: 0 18px 45px rgba(15, 23, 42, 0.08);
     }
-    .container { max-width: 1180px; margin: 0 auto; }
-    .topbar {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 12px;
-      margin-bottom: 24px;
-      padding: 14px 20px;
-      background: rgba(15, 23, 42, 0.85);
-      border: 1px solid var(--border);
-      border-radius: 14px;
+
+    @layer base {
+      html {
+        box-sizing: border-box;
+        -webkit-text-size-adjust: 100%;
+      }
+
+      body,
+      h1,
+      h2,
+      h3,
+      p,
+      ul,
+      li {
+        margin: 0;
+        padding: 0;
+        box-sizing: inherit;
+      }
+
+      article,
+      section,
+      header,
+      footer,
+      nav,
+      main,
+      div,
+      a,
+      button,
+      span {
+        box-sizing: inherit;
+      }
+
+      body {
+        font-family: var(--font-sans);
+        color: var(--text-primary);
+        background-color: var(--bg-canvas);
+        background-image:
+          radial-gradient(ellipse 75% 50% at 15% 0%, var(--bg-radial-a), transparent 65%),
+          radial-gradient(ellipse 70% 45% at 85% 5%, var(--bg-radial-b), transparent 65%);
+        min-block-size: 100dvh;
+        padding-block: clamp(20px, 3.5vw, 40px);
+        padding-inline: clamp(14px, 3vw, 28px);
+        line-height: 1.55;
+      }
+
+      :where(a:any-link, button):focus-visible {
+        outline: 2px solid var(--accent-sky);
+        outline-offset: 3px;
+      }
     }
-    .brand { font-size: 1.1rem; font-weight: 700; letter-spacing: -0.01em; }
-    .brand span { color: var(--accent); }
-    .meta { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 0.82rem; color: var(--muted); }
-    .badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      padding: 4px 10px;
-      border-radius: 999px;
-      font-weight: 600;
-      color: var(--ok);
-      background: rgba(34, 197, 94, 0.12);
-      border: 1px solid rgba(34, 197, 94, 0.3);
+
+    @layer layout {
+      .shell {
+        max-inline-size: 1220px;
+        margin-inline: auto;
+        display: flex;
+        flex-direction: column;
+        gap: 24px;
+      }
+
+      .cv-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 24px;
+        align-items: stretch;
+      }
+
+      @media (max-width: 920px) {
+        .cv-grid {
+          grid-template-columns: 1fr;
+        }
+      }
     }
-    .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--ok); }
-    .grid {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 20px;
+
+    @layer components {
+      .topbar {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 14px;
+        padding-block: 12px;
+        padding-inline: 18px;
+        background: var(--surface-1);
+        backdrop-filter: blur(14px);
+        border: 1px solid var(--border-subtle);
+        border-radius: 16px;
+        corner-shape: squircle;
+      }
+
+      .brand {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        font-size: 0.98rem;
+        font-weight: 700;
+        letter-spacing: -0.015em;
+      }
+
+      .brand-icon {
+        inline-size: 30px;
+        block-size: 30px;
+        border-radius: 9px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        background: linear-gradient(135deg, var(--accent-sky), var(--accent-violet));
+        color: #ffffff;
+        flex-shrink: 0;
+      }
+
+      .brand-app {
+        color: var(--accent-sky);
+      }
+
+      .status-bar {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+
+      .pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding-block: 5px;
+        padding-inline: 11px;
+        border-radius: 999px;
+        font-size: 0.76rem;
+        font-weight: 600;
+        font-family: var(--font-mono);
+        border: 1px solid var(--border-subtle);
+        background: var(--surface-chip);
+        color: var(--text-secondary);
+      }
+
+      .pill-health {
+        color: var(--accent-ok);
+        border-color: color-mix(in oklab, var(--accent-ok) 40%, transparent);
+        background: color-mix(in oklab, var(--accent-ok) 12%, transparent);
+      }
+
+      .pill-env {
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        color: var(--accent-sky);
+        border-color: color-mix(in oklab, var(--accent-sky) 38%, transparent);
+        background: color-mix(in oklab, var(--accent-sky) 12%, transparent);
+      }
+
+      .pill-env[data-env="prod"] {
+        color: var(--accent-ok);
+        border-color: color-mix(in oklab, var(--accent-ok) 40%, transparent);
+        background: color-mix(in oklab, var(--accent-ok) 12%, transparent);
+      }
+
+      .pulse-dot {
+        inline-size: 7px;
+        block-size: 7px;
+        border-radius: 50%;
+        background: currentColor;
+        box-shadow: 0 0 0 0 currentColor;
+        animation: pulse-ring 2.4s ease-out infinite;
+      }
+
+      .theme-toggle {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        min-block-size: 32px;
+        padding-block: 5px;
+        padding-inline: 12px;
+        border-radius: 999px;
+        border: 1px solid var(--border-strong);
+        background: var(--surface-2);
+        color: var(--text-primary);
+        font-family: var(--font-sans);
+        font-size: 0.78rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: border-color 180ms ease, transform 180ms ease;
+
+        &:hover {
+          border-color: var(--accent-sky);
+          transform: translateY(-1px);
+        }
+      }
+
+      .hero {
+        text-align: center;
+        padding-block: 6px 4px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 12px;
+      }
+
+      .hero-eyebrow {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        font-size: 0.73rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.12em;
+        color: var(--accent-sky);
+        padding-block: 4px;
+        padding-inline: 12px;
+        border-radius: 999px;
+        border: 1px solid color-mix(in oklab, var(--accent-sky) 32%, transparent);
+        background: color-mix(in oklab, var(--accent-sky) 10%, transparent);
+      }
+
+      .hero h1 {
+        font-size: clamp(1.45rem, 2.8vw, 2.05rem);
+        font-weight: 800;
+        letter-spacing: -0.03em;
+        line-height: 1.2;
+        max-inline-size: 26ch;
+      }
+
+      .pipeline-strip {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-wrap: wrap;
+        gap: 6px;
+        list-style: none;
+        margin-block-start: 2px;
+      }
+
+      .pipeline-step {
+        font-family: var(--font-mono);
+        font-size: 0.72rem;
+        color: var(--text-muted);
+        padding-block: 4px;
+        padding-inline: 9px;
+        border-radius: 6px;
+        background: var(--surface-1);
+        border: 1px solid var(--border-subtle);
+      }
+
+      .pipeline-arrow {
+        color: var(--text-muted);
+        font-size: 0.75rem;
+        user-select: none;
+      }
+
+      .cv-card {
+        --card-accent: var(--accent-sky);
+        position: relative;
+        overflow: hidden;
+        background: var(--surface-2);
+        border: 1px solid var(--border-subtle);
+        border-radius: var(--radius-lg);
+        corner-shape: squircle;
+        padding: clamp(22px, 3vw, 32px);
+        box-shadow: var(--shadow-card);
+        display: flex;
+        flex-direction: column;
+        gap: 22px;
+        transition: border-color 220ms ease, transform 220ms ease;
+
+        &::before {
+          content: "";
+          position: absolute;
+          inset-block-start: 0;
+          inset-inline: 0;
+          block-size: 3px;
+          background: linear-gradient(90deg, var(--card-accent), transparent 90%);
+        }
+
+        &:hover {
+          border-color: color-mix(in oklab, var(--card-accent) 45%, var(--border-subtle));
+          transform: translateY(-2px);
+        }
+      }
+
+      .cv-card.accent-violet {
+        --card-accent: var(--accent-violet);
+      }
+
+      .card-header {
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+      }
+
+      .identity-row {
+        display: flex;
+        align-items: flex-start;
+        gap: 16px;
+      }
+
+      .avatar-photo {
+        inline-size: 84px;
+        block-size: 84px;
+        border-radius: 18px;
+        corner-shape: squircle;
+        object-fit: cover;
+        object-position: center 20%;
+        border: 2px solid color-mix(in oklab, var(--card-accent) 55%, var(--border-strong));
+        box-shadow: 0 10px 26px color-mix(in oklab, var(--card-accent) 26%, transparent);
+        flex-shrink: 0;
+        background: var(--surface-chip);
+      }
+
+      .avatar-photo.crop-tight {
+        object-position: center 34%;
+      }
+
+      .identity-text {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        min-inline-size: 0;
+      }
+
+      .identity-text h2 {
+        font-size: 1.4rem;
+        font-weight: 800;
+        letter-spacing: -0.025em;
+        line-height: 1.2;
+      }
+
+      .role {
+        color: var(--card-accent);
+        font-weight: 600;
+        font-size: 0.92rem;
+        line-height: 1.35;
+      }
+
+      .availability {
+        display: inline-flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 6px;
+        font-size: 0.8rem;
+        color: var(--text-muted);
+        margin-block-start: 2px;
+      }
+
+      .social-row {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        min-block-size: 36px;
+        text-decoration: none;
+        color: var(--text-primary);
+        font-size: 0.82rem;
+        font-weight: 600;
+        padding-block: 7px;
+        padding-inline: 13px;
+        border-radius: 10px;
+        background: var(--surface-chip);
+        border: 1px solid var(--border-subtle);
+        transition: background-color 180ms ease, border-color 180ms ease, transform 180ms ease;
+
+        &:hover {
+          border-color: var(--card-accent);
+          background: color-mix(in oklab, var(--card-accent) 14%, var(--surface-chip));
+          transform: translateY(-1px);
+        }
+      }
+
+      .btn-primary {
+        background: color-mix(in oklab, var(--card-accent) 16%, transparent);
+        border-color: color-mix(in oklab, var(--card-accent) 42%, transparent);
+      }
+
+      .kpi-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 10px;
+      }
+
+      .kpi {
+        padding-block: 10px;
+        padding-inline: 12px;
+        border-radius: var(--radius-md);
+        background: var(--surface-stat);
+        border: 1px solid var(--border-subtle);
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+      }
+
+      .kpi-value {
+        font-size: 1.05rem;
+        font-weight: 800;
+        letter-spacing: -0.02em;
+        color: var(--card-accent);
+        font-family: var(--font-mono);
+      }
+
+      .kpi-label {
+        font-size: 0.72rem;
+        color: var(--text-muted);
+      }
+
+      .cv-section {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+
+      .cv-section h3 {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 0.74rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.1em;
+        color: var(--text-muted);
+
+        &::after {
+          content: "";
+          flex: 1;
+          block-size: 1px;
+          background: var(--border-subtle);
+        }
+      }
+
+      .bio {
+        font-size: 0.9rem;
+        line-height: 1.65;
+        color: var(--text-secondary);
+      }
+
+      .tags {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 7px;
+        list-style: none;
+      }
+
+      .tag {
+        font-size: 0.76rem;
+        font-weight: 500;
+        padding-block: 5px;
+        padding-inline: 10px;
+        border-radius: var(--radius-sm);
+        background: var(--surface-chip);
+        border: 1px solid var(--border-subtle);
+        color: var(--text-primary);
+      }
+
+      .tag-core {
+        border-color: color-mix(in oklab, var(--card-accent) 36%, var(--border-subtle));
+        background: color-mix(in oklab, var(--card-accent) 10%, var(--surface-chip));
+      }
+
+      .timeline {
+        list-style: none;
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+        border-inline-start: 2px solid var(--border-subtle);
+        padding-inline-start: 16px;
+        margin-inline-start: 5px;
+      }
+
+      .timeline-item {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        gap: 3px;
+
+        &::before {
+          content: "";
+          position: absolute;
+          inset-inline-start: -22px;
+          inset-block-start: 6px;
+          inline-size: 10px;
+          block-size: 10px;
+          border-radius: 50%;
+          background: var(--card-accent);
+          border: 2px solid var(--surface-2);
+        }
+      }
+
+      .timeline-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        flex-wrap: wrap;
+        gap: 6px;
+      }
+
+      .timeline-title {
+        font-size: 0.9rem;
+        font-weight: 700;
+        color: var(--text-primary);
+      }
+
+      .timeline-date {
+        font-family: var(--font-mono);
+        font-size: 0.72rem;
+        color: var(--text-muted);
+        padding-block: 2px;
+        padding-inline: 7px;
+        border-radius: 999px;
+        background: var(--surface-chip);
+        border: 1px solid var(--border-subtle);
+      }
+
+      .timeline-desc {
+        font-size: 0.85rem;
+        line-height: 1.55;
+        color: var(--text-secondary);
+      }
+
+      .footer {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 14px;
+        padding-block: 14px;
+        padding-inline: 18px;
+        background: var(--surface-1);
+        border: 1px solid var(--border-subtle);
+        border-radius: 14px;
+        font-size: 0.78rem;
+        color: var(--text-muted);
+      }
+
+      .provenance {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 8px;
+        font-family: var(--font-mono);
+        font-size: 0.74rem;
+      }
+
+      .provenance code {
+        color: var(--text-secondary);
+        word-break: break-all;
+      }
+
+      .footer-nav {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 14px;
+      }
+
+      .footer-nav a {
+        color: var(--accent-sky);
+        text-decoration: none;
+        font-weight: 600;
+        min-block-size: 28px;
+        display: inline-flex;
+        align-items: center;
+
+        &:hover {
+          text-decoration: underline;
+          text-underline-offset: 3px;
+        }
+      }
     }
-    @media (max-width: 860px) { .grid { grid-template-columns: 1fr; } }
-    .cv-card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 28px;
-      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.4);
-      display: flex;
-      flex-direction: column;
-      gap: 18px;
+
+    @keyframes pulse-ring {
+      0% {
+        box-shadow: 0 0 0 0 color-mix(in oklab, var(--accent-ok) 65%, transparent);
+      }
+      70% {
+        box-shadow: 0 0 0 7px transparent;
+      }
+      100% {
+        box-shadow: 0 0 0 0 transparent;
+      }
     }
-    .cv-card h1 { font-size: 1.45rem; letter-spacing: -0.02em; }
-    .role { color: var(--accent); font-weight: 600; font-size: 0.95rem; margin-top: 4px; }
-    .loc { color: var(--muted); font-size: 0.82rem; margin-top: 4px; }
-    .social { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
-    .btn {
-      text-decoration: none;
-      color: var(--text);
-      font-size: 0.82rem;
-      font-weight: 500;
-      padding: 6px 12px;
-      border-radius: 8px;
-      background: rgba(56, 189, 248, 0.1);
-      border: 1px solid rgba(56, 189, 248, 0.25);
+
+    @media (prefers-reduced-motion: reduce) {
+      .pulse-dot {
+        animation: none;
+      }
+
+      .cv-card,
+      .btn,
+      .theme-toggle {
+        transition: none;
+      }
     }
-    .btn:hover { background: rgba(56, 189, 248, 0.22); }
-    .btn.alt {
-      background: rgba(167, 139, 250, 0.1);
-      border-color: rgba(167, 139, 250, 0.28);
+
+    @media (forced-colors: active) {
+      .cv-card,
+      .topbar,
+      .footer,
+      .pill,
+      .btn,
+      .tag,
+      .kpi {
+        border: 1px solid CanvasText;
+      }
+
+      .pulse-dot {
+        background: Highlight;
+      }
     }
-    h2 {
-      font-size: 0.78rem;
-      text-transform: uppercase;
-      letter-spacing: 0.08em;
-      color: var(--accent2);
-      margin-bottom: 8px;
+
+    @media print {
+      :root {
+        --bg-canvas: #ffffff;
+        --surface-1: #ffffff;
+        --surface-2: #ffffff;
+        --surface-chip: #f8fafc;
+        --surface-stat: #f8fafc;
+        --text-primary: #0f172a;
+        --text-secondary: #1e293b;
+        --text-muted: #475569;
+        --border-subtle: #cbd5e1;
+        --shadow-card: none;
+      }
+
+      body {
+        background: #ffffff;
+        padding: 0;
+      }
+
+      .theme-toggle,
+      .pipeline-strip {
+        display: none;
+      }
     }
-    p, li { font-size: 0.88rem; line-height: 1.5; color: #cbd5e1; }
-    ul { padding-left: 18px; display: flex; flex-direction: column; gap: 6px; }
-    .tags { display: flex; flex-wrap: wrap; gap: 6px; }
-    .tag {
-      font-size: 0.76rem;
-      padding: 4px 9px;
-      border-radius: 6px;
-      background: rgba(30, 41, 59, 0.9);
-      border: 1px solid var(--border);
-      color: #e2e8f0;
-    }
-    .footer {
-      margin-top: 22px;
-      text-align: center;
-      font-size: 0.8rem;
-      color: var(--muted);
-    }
-    .footer a { color: var(--accent); text-decoration: none; margin: 0 8px; }
   </style>
 </head>
 <body>
-  <div class="container">
+  <div class="shell">
     <header class="topbar">
-      <div class="brand">devops.lab / <span>{{ app_name }}</span></div>
-      <div class="meta">
-        <span class="badge"><span class="dot"></span>healthy</span>
-        <span>env: {{ environment }}</span>
-        <span>ver: {{ version }}</span>
-        <span>sha: {{ commit_sha }}</span>
+      <div class="brand">
+        <span class="brand-icon" aria-hidden="true">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="4 17 10 11 4 5"></polyline>
+            <line x1="12" y1="19" x2="20" y2="19"></line>
+          </svg>
+        </span>
+        <span>devops.lab / <span class="brand-app">{{ app_name }}</span></span>
+      </div>
+
+      <div class="status-bar">
+        <span class="pill pill-health">
+          <span class="pulse-dot" aria-hidden="true"></span>
+          <span>healthy</span>
+        </span>
+        <span class="pill pill-env" data-env="{{ environment }}">env: {{ environment }}</span>
+        <span class="pill">v{{ version }}</span>
+        <button type="button" class="theme-toggle" id="themeToggle" aria-pressed="false" aria-label="Basculer le thème clair ou sombre">
+          <span id="themeIcon" aria-hidden="true">☀</span>
+          <span id="themeLabel">Clair</span>
+        </button>
       </div>
     </header>
 
-    <main class="grid">
+    <section class="hero">
+      <div class="hero-eyebrow">Zero-Trust DevOps Showcase</div>
+      <h1>Deux Profils DevOps. Une Plateforme Live.</h1>
+      <ul class="pipeline-strip" role="list" aria-label="Chaîne CI/CD active">
+        <li class="pipeline-step">GitLab CI</li>
+        <li class="pipeline-arrow" aria-hidden="true">→</li>
+        <li class="pipeline-step">Pytest &amp; Ruff</li>
+        <li class="pipeline-arrow" aria-hidden="true">→</li>
+        <li class="pipeline-step">Trivy CVE Gate</li>
+        <li class="pipeline-arrow" aria-hidden="true">→</li>
+        <li class="pipeline-step">Harbor @sha256</li>
+        <li class="pipeline-arrow" aria-hidden="true">→</li>
+        <li class="pipeline-step">Ansible</li>
+        <li class="pipeline-arrow" aria-hidden="true">→</li>
+        <li class="pipeline-step">Docker Swarm</li>
+        <li class="pipeline-arrow" aria-hidden="true">→</li>
+        <li class="pipeline-step">Traefik TLS</li>
+      </ul>
+    </section>
+
+    <main class="cv-grid">
       <!-- CV 1: Amir Shirali Pour -->
       <article class="cv-card">
-        <header>
-          <h1>Amir Shirali Pour</h1>
-          <div class="role">Ingénieur DevOps | Kubernetes · Terraform · CI/CD · Python · IA</div>
-          <div class="loc">Montpellier, France · Stage 14 sem. dès le 08/02/2027 · CDI dès juin 2027</div>
-          <div class="social">
-            <a class="btn" href="https://github.com/su6i" target="_blank" rel="noopener">GitHub (@su6i)</a>
-            <a class="btn alt" href="https://linkedin.com/in/su6i" target="_blank" rel="noopener">LinkedIn</a>
-            <a class="btn" href="https://amirshirali.com" target="_blank" rel="noopener">Portfolio</a>
+        <header class="card-header">
+          <div class="identity-row">
+            <img
+              class="avatar-photo"
+              src="{{ url_for('static', filename='avatars/amir.jpg') }}"
+              alt="Amir Shirali Pour"
+              width="84"
+              height="84"
+              decoding="async"
+            >
+            <div class="identity-text">
+              <h2>Amir Shirali Pour</h2>
+              <p class="role">Ingénieur DevOps · Kubernetes · Terraform · CI/CD · Python · IA</p>
+              <p class="availability">Montpellier, France · Stage 14 sem. dès le 08/02/2027 · CDI dès juin 2027</p>
+            </div>
+          </div>
+
+          <div class="social-row">
+            <a class="btn btn-primary" href="https://github.com/su6i" target="_blank" rel="noopener" aria-label="GitHub d'Amir Shirali Pour (@su6i)">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.57.1.78-.25.78-.55v-1.93c-3.2.7-3.87-1.54-3.87-1.54-.52-1.33-1.28-1.68-1.28-1.68-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.71 1.26 3.37.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.29 1.19-3.1-.12-.29-.52-1.47.11-3.06 0 0 .97-.31 3.18 1.18a11.05 11.05 0 0 1 5.79 0c2.21-1.49 3.18-1.18 3.18-1.18.63 1.59.23 2.77.11 3.06.74.81 1.19 1.84 1.19 3.1 0 4.42-2.69 5.39-5.26 5.68.42.36.79 1.07.79 2.15v3.19c0 .31.21.66.79.55A11.5 11.5 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z"/>
+              </svg>
+              <span>GitHub (@su6i)</span>
+            </a>
+            <a class="btn" href="https://linkedin.com/in/su6i" target="_blank" rel="noopener" aria-label="LinkedIn d'Amir Shirali Pour">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M4.98 3.5a2.48 2.48 0 1 1 0 4.96 2.48 2.48 0 0 1 0-4.96ZM3 9h4v12H3V9Zm7 0h3.83v1.64h.05c.53-1 1.84-2.06 3.79-2.06 4.05 0 4.8 2.67 4.8 6.14V21h-4v-5.56c0-1.33-.02-3.03-1.85-3.03-1.85 0-2.13 1.44-2.13 2.93V21h-4V9Z"/>
+              </svg>
+              <span>LinkedIn</span>
+            </a>
+            <a class="btn" href="https://amirshirali.com" target="_blank" rel="noopener" aria-label="Portfolio d'Amir Shirali Pour">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <circle cx="12" cy="12" r="10"></circle>
+                <line x1="2" y1="12" x2="22" y2="12"></line>
+                <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
+              </svg>
+              <span>Portfolio</span>
+            </a>
           </div>
         </header>
 
-        <section>
-          <h2>Profil</h2>
-          <p>Ingénieur Informatique (Bac+5, Univ. de Montpellier) avec 4+ ans d'automatisation système et réseau en production (200+ switchs Cisco, SLA 99,9%) et un pipeline IA livré pour un assureur. En formation Administrateur Systèmes DevOps (AFPA).</p>
-        </section>
-
-        <section>
-          <h2>Compétences clés</h2>
-          <div class="tags">
-            <span class="tag">Terraform</span><span class="tag">Ansible</span><span class="tag">Kubernetes</span>
-            <span class="tag">Helm</span><span class="tag">Argo CD</span><span class="tag">Docker Swarm</span>
-            <span class="tag">Traefik</span><span class="tag">Harbor + Trivy</span><span class="tag">GitLab CI</span>
-            <span class="tag">GitHub Actions</span><span class="tag">AWS / Azure</span><span class="tag">Python</span>
-            <span class="tag">Prometheus</span><span class="tag">Grafana</span><span class="tag">FastAPI</span>
+        <div class="kpi-grid" aria-label="Indicateurs clés d'Amir Shirali Pour">
+          <div class="kpi">
+            <span class="kpi-value">4+ ans</span>
+            <span class="kpi-label">Automatisation Prod</span>
           </div>
+          <div class="kpi">
+            <span class="kpi-value">99,9%</span>
+            <span class="kpi-label">SLA · 200+ switchs</span>
+          </div>
+          <div class="kpi">
+            <span class="kpi-value">+80%</span>
+            <span class="kpi-label">Vitesse pipeline IA</span>
+          </div>
+        </div>
+
+        <section class="cv-section">
+          <h3>Profil</h3>
+          <p class="bio">Ingénieur Informatique (Bac+5, Univ. de Montpellier) avec 4+ ans d'automatisation système et réseau en production (200+ switchs Cisco, SLA 99,9%) et un pipeline IA livré pour un assureur. En formation Administrateur Systèmes DevOps (AFPA).</p>
         </section>
 
-        <section>
-          <h2>Expériences marquantes</h2>
-          <ul>
-            <li><strong>toHero (Stage M2, 2025)</strong> — Pipeline documentaire (+80% rapidité, -85% coûts) &amp; RAG multi-agents générant 476 scénarios de tests.</li>
-            <li><strong>NISOC (NetDevOps, 2021–2024)</strong> — Automatisation Python/SNMP/Bash de 200+ switchs Cisco (-70% interventions manuelles, SLA 99,9%).</li>
-            <li><strong>NISOC (Python &amp; VoIP, 2017–2019)</strong> — Supervision proactive VoIP (-70% incidents).</li>
+        <section class="cv-section">
+          <h3>Compétences clés</h3>
+          <ul class="tags" role="list">
+            <li class="tag tag-core">Terraform</li>
+            <li class="tag tag-core">Ansible</li>
+            <li class="tag tag-core">Kubernetes</li>
+            <li class="tag tag-core">Docker Swarm</li>
+            <li class="tag tag-core">GitLab CI</li>
+            <li class="tag">Helm</li>
+            <li class="tag">Argo CD</li>
+            <li class="tag">Traefik</li>
+            <li class="tag">Harbor + Trivy</li>
+            <li class="tag">GitHub Actions</li>
+            <li class="tag">AWS / Azure</li>
+            <li class="tag">Python</li>
+            <li class="tag">Prometheus</li>
+            <li class="tag">Grafana</li>
+            <li class="tag">FastAPI</li>
+          </ul>
+        </section>
+
+        <section class="cv-section">
+          <h3>Expériences marquantes</h3>
+          <ul class="timeline" role="list">
+            <li class="timeline-item">
+              <div class="timeline-head">
+                <span class="timeline-title">toHero — Stage M2 IA &amp; DevOps</span>
+                <span class="timeline-date">2025</span>
+              </div>
+              <p class="timeline-desc">Pipeline documentaire (+80% rapidité, -85% coûts) et RAG multi-agents générant 476 scénarios de tests.</p>
+            </li>
+            <li class="timeline-item">
+              <div class="timeline-head">
+                <span class="timeline-title">NISOC — Ingénieur NetDevOps</span>
+                <span class="timeline-date">2021–2024</span>
+              </div>
+              <p class="timeline-desc">Automatisation Python/SNMP/Bash de 200+ switchs Cisco (-70% interventions manuelles, SLA 99,9%).</p>
+            </li>
+            <li class="timeline-item">
+              <div class="timeline-head">
+                <span class="timeline-title">NISOC — Automatisation Python &amp; VoIP</span>
+                <span class="timeline-date">2017–2019</span>
+              </div>
+              <p class="timeline-desc">Supervision proactive de l'infrastructure VoIP (-70% d'incidents).</p>
+            </li>
           </ul>
         </section>
       </article>
 
       <!-- CV 2: Lakhdar Nedder Belbia -->
-      <article class="cv-card">
-        <header>
-          <h1>Lakhdar Nedder Belbia</h1>
-          <div class="role">Administrateur Système DevOps | Linux · Terraform · Ansible · Docker · K8s</div>
-          <div class="loc">Montpellier, France · Stage : 08/02/2027 au 05/05/2027</div>
-          <div class="social">
-            <a class="btn" href="https://github.com/Matrix344" target="_blank" rel="noopener">GitHub (@Matrix344)</a>
-            <a class="btn alt" href="https://www.linkedin.com/in/nedder-b-486196313/" target="_blank" rel="noopener">LinkedIn</a>
-            <a class="btn" href="https://github.com/su6i/devops-lab-platform" target="_blank" rel="noopener">Projet devops-lab-platform</a>
+      <article class="cv-card accent-violet">
+        <header class="card-header">
+          <div class="identity-row">
+            <img
+              class="avatar-photo crop-tight"
+              src="{{ url_for('static', filename='avatars/lakhdar.jpg') }}"
+              alt="Lakhdar Nedder Belbia"
+              width="84"
+              height="84"
+              decoding="async"
+            >
+            <div class="identity-text">
+              <h2>Lakhdar Nedder Belbia</h2>
+              <p class="role">Administrateur Système DevOps · Linux · Terraform · Ansible · Docker · K8s</p>
+              <p class="availability">Montpellier, France · Stage : 08/02/2027 au 05/05/2027</p>
+            </div>
+          </div>
+
+          <div class="social-row">
+            <a class="btn btn-primary" href="https://github.com/Matrix344" target="_blank" rel="noopener" aria-label="GitHub de Lakhdar Nedder Belbia (@Matrix344)">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.57.1.78-.25.78-.55v-1.93c-3.2.7-3.87-1.54-3.87-1.54-.52-1.33-1.28-1.68-1.28-1.68-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.71 1.26 3.37.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.29 1.19-3.1-.12-.29-.52-1.47.11-3.06 0 0 .97-.31 3.18 1.18a11.05 11.05 0 0 1 5.79 0c2.21-1.49 3.18-1.18 3.18-1.18.63 1.59.23 2.77.11 3.06.74.81 1.19 1.84 1.19 3.1 0 4.42-2.69 5.39-5.26 5.68.42.36.79 1.07.79 2.15v3.19c0 .31.21.66.79.55A11.5 11.5 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z"/>
+              </svg>
+              <span>GitHub (@Matrix344)</span>
+            </a>
+            <a class="btn" href="https://www.linkedin.com/in/nedder-b-486196313/" target="_blank" rel="noopener" aria-label="LinkedIn de Lakhdar Nedder Belbia">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M4.98 3.5a2.48 2.48 0 1 1 0 4.96 2.48 2.48 0 0 1 0-4.96ZM3 9h4v12H3V9Zm7 0h3.83v1.64h.05c.53-1 1.84-2.06 3.79-2.06 4.05 0 4.8 2.67 4.8 6.14V21h-4v-5.56c0-1.33-.02-3.03-1.85-3.03-1.85 0-2.13 1.44-2.13 2.93V21h-4V9Z"/>
+              </svg>
+              <span>LinkedIn</span>
+            </a>
+            <a class="btn" href="https://github.com/su6i/devops-lab-platform" target="_blank" rel="noopener" aria-label="Dépôt GitHub du projet devops-lab-platform">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path>
+                <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path>
+              </svg>
+              <span>Projet Platform</span>
+            </a>
           </div>
         </header>
 
-        <section>
-          <h2>Profil</h2>
-          <p>En formation Administrateur Systèmes DevOps (AFPA Montpellier), fort d'une solide expérience en support réseau et administration systèmes (Linux, Windows Server, Active Directory, réseaux TCP/IP, DNS, DHCP, VLAN).</p>
-        </section>
-
-        <section>
-          <h2>Compétences clés</h2>
-          <div class="tags">
-            <span class="tag">Terraform</span><span class="tag">Ansible</span><span class="tag">Docker</span>
-            <span class="tag">Kubernetes</span><span class="tag">Helm</span><span class="tag">Argo CD</span>
-            <span class="tag">Harbor</span><span class="tag">Traefik</span><span class="tag">GitLab / GitHub</span>
-            <span class="tag">CI/CD</span><span class="tag">Linux</span><span class="tag">Windows Server</span>
-            <span class="tag">PostgreSQL</span><span class="tag">Python / Bash / PowerShell</span><span class="tag">Grafana</span>
+        <div class="kpi-grid" aria-label="Indicateurs clés de Lakhdar Nedder Belbia">
+          <div class="kpi">
+            <span class="kpi-value">6+ ans</span>
+            <span class="kpi-label">Système &amp; Réseau</span>
           </div>
+          <div class="kpi">
+            <span class="kpi-value">Sys/Net</span>
+            <span class="kpi-label">Linux · AD · VLAN</span>
+          </div>
+          <div class="kpi">
+            <span class="kpi-value">CI/CD</span>
+            <span class="kpi-label">Swarm · K8s · IaC</span>
+          </div>
+        </div>
+
+        <section class="cv-section">
+          <h3>Profil</h3>
+          <p class="bio">En formation Administrateur Systèmes DevOps (AFPA Montpellier), fort d'une solide expérience en support réseau et administration systèmes (Linux, Windows Server, Active Directory, réseaux TCP/IP, DNS, DHCP, VLAN).</p>
         </section>
 
-        <section>
-          <h2>Expériences marquantes</h2>
-          <ul>
-            <li><strong>SEWAN (depuis jan. 2023)</strong> — Technicien de support réseau N1, Pérols.</li>
-            <li><strong>Groupe Clinique Pole (2022–2023)</strong> — Technicien Supérieur Système et Réseau, Castelnau-le-Lez.</li>
-            <li><strong>SPIE ICS CHU (2018–2021)</strong> — Technicien de proximité &amp; déploiement, Montpellier.</li>
+        <section class="cv-section">
+          <h3>Compétences clés</h3>
+          <ul class="tags" role="list">
+            <li class="tag tag-core">Terraform</li>
+            <li class="tag tag-core">Ansible</li>
+            <li class="tag tag-core">Docker</li>
+            <li class="tag tag-core">Kubernetes</li>
+            <li class="tag tag-core">CI/CD</li>
+            <li class="tag">Helm</li>
+            <li class="tag">Argo CD</li>
+            <li class="tag">Harbor</li>
+            <li class="tag">Traefik</li>
+            <li class="tag">GitLab / GitHub</li>
+            <li class="tag">Linux</li>
+            <li class="tag">Windows Server</li>
+            <li class="tag">PostgreSQL</li>
+            <li class="tag">Python / Bash / PowerShell</li>
+            <li class="tag">Grafana</li>
+          </ul>
+        </section>
+
+        <section class="cv-section">
+          <h3>Expériences marquantes</h3>
+          <ul class="timeline" role="list">
+            <li class="timeline-item">
+              <div class="timeline-head">
+                <span class="timeline-title">SEWAN — Support Réseau N1</span>
+                <span class="timeline-date">2023–Présent</span>
+              </div>
+              <p class="timeline-desc">Diagnostic, supervision et accompagnement des clients opérateur télécom, Pérols.</p>
+            </li>
+            <li class="timeline-item">
+              <div class="timeline-head">
+                <span class="timeline-title">Groupe Clinique Pole — Tech. Sup. Système &amp; Réseau</span>
+                <span class="timeline-date">2022–2023</span>
+              </div>
+              <p class="timeline-desc">Administration systèmes, Active Directory et maintien en condition opérationnelle, Castelnau-le-Lez.</p>
+            </li>
+            <li class="timeline-item">
+              <div class="timeline-head">
+                <span class="timeline-title">SPIE ICS CHU — Tech. Proximité &amp; Déploiement</span>
+                <span class="timeline-date">2018–2021</span>
+              </div>
+              <p class="timeline-desc">Déploiement de postes, support terrain et gestion d'infrastructure hospitalière, Montpellier.</p>
+            </li>
           </ul>
         </section>
       </article>
     </main>
 
     <footer class="footer">
-      <a href="/health">/health</a>
-      <a href="/metrics">/metrics</a>
-      <a href="https://github.com/su6i/devops-lab-platform" target="_blank" rel="noopener">Source sur GitHub</a>
+      <div class="provenance">
+        <span>build:</span>
+        <code>{{ version }}</code>
+        <span aria-hidden="true">·</span>
+        <span>sha:</span>
+        <code>{{ commit_sha }}</code>
+      </div>
+      <nav class="footer-nav" aria-label="Liens techniques">
+        <a href="/health">/health</a>
+        <a href="/metrics">/metrics</a>
+        <a href="https://github.com/su6i/devops-lab-platform" target="_blank" rel="noopener">Source sur GitHub</a>
+      </nav>
     </footer>
   </div>
+
+  <script>
+    (() => {
+      const root = document.documentElement;
+      const btn = document.getElementById("themeToggle");
+      const icon = document.getElementById("themeIcon");
+      const label = document.getElementById("themeLabel");
+      const storageKey = "cv-theme";
+
+      function applyTheme(theme) {
+        const isLight = theme === "light";
+        root.dataset.theme = isLight ? "light" : "dark";
+        btn.setAttribute("aria-pressed", String(isLight));
+        icon.textContent = isLight ? "☾" : "☀";
+        label.textContent = isLight ? "Sombre" : "Clair";
+      }
+
+      const saved = localStorage.getItem(storageKey);
+      const preferred = window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+      applyTheme(saved || preferred);
+
+      btn.addEventListener("click", () => {
+        const next = root.dataset.theme === "light" ? "dark" : "light";
+        localStorage.setItem(storageKey, next);
+        applyTheme(next);
+      });
+    })();
+  </script>
 </body>
 </html>

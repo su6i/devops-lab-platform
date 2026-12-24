@@ -35,6 +35,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Redesigned the CV showcase page (`app/templates/index.html`) with modern layered CSS, studio portrait avatars (`app/static/avatars/`), updated `app/Dockerfile` static packaging, accessible landmarks and focus states, KPI stat cards, vertical experience timelines, CI/CD provenance strip, print styles, and a dark/light theme toggle.
 - Configured dual-environment CV deployment (`cv-dev.devops.lab` auto-deploy on `dev`, manual `cv.devops.lab` promotion on `prod`), declarative Traefik v3 Swarm labels in `playbooks/templates/demo-app-stack.yml.j2` on `traefik-public`, and `cv` Harbor image naming in `app/.gitlab-ci.yml`, `playbooks/deploy-app.yml`, and `inventories/lab/group_vars/all.yml`.
 - Renamed project references from `devops-lab-pki` to `devops-lab-platform` across documentation.
 - Migrated all GitHub Actions Python lint jobs (`yamllint`, `ansible-lint`) to `astral-sh/setup-uv@v5` and `uvx`.
