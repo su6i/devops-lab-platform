@@ -85,3 +85,13 @@ def test_index_returns_html_for_browser_requests(client) -> None:
     assert "test" in body
     assert "Amir Shirali Pour" in body
     assert "Nedder Belbia" in body
+    assert "/static/avatars/amir.jpg" in body
+    assert "/static/avatars/lakhdar.jpg" in body
+
+
+def test_avatar_assets_are_served(client) -> None:
+    for path in ("/static/avatars/amir.jpg", "/static/avatars/lakhdar.jpg"):
+        response = client.get(path)
+        assert response.status_code == 200
+        assert response.mimetype == "image/jpeg"
+        assert len(response.data) > 1000
