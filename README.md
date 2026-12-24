@@ -10,6 +10,7 @@
   <img src="https://img.shields.io/badge/SSH-ecdsa--sk%20(FIDO2)-green" alt="SSH">
   <img src="https://img.shields.io/badge/Secrets-Ansible%20Vault-orange" alt="Secrets">
   <img src="https://img.shields.io/badge/Registry%20Gate-Trivy%20CVE-red" alt="Security">
+  <a href="https://cv.amirshirali.com"><img src="https://img.shields.io/badge/Live%20Demo-cv.amirshirali.com-0284c7" alt="Live Demo"></a>
 </p>
 
 <strong>A self-hosted, zero-trust DevOps platform built completely as code.</strong><br>
@@ -49,6 +50,16 @@ flowchart LR
 - **Client Workstation Trust Guide:** [docs/runbooks/client-ca-trust.md](docs/runbooks/client-ca-trust.md) — setup for macOS, Windows, Linux, Chrome, Brave, Edge, Firefox, and Docker Desktop.
 - **Operational Runbooks:** [Certificate Rotation](docs/runbooks/cert-rotation.md) · [Backup & Restore](docs/runbooks/backup-restore.md) · [Hardware SSH Setup](docs/runbooks/ecdsa-sk-ssh-setup.md) · [Troubleshooting](docs/runbooks/troubleshooting.md)
 - **MCP Server:** [mcp/README.md](mcp/README.md)
+
+## Live Demo
+
+The containerized showcase application built and deployed by this pipeline runs internally in the lab across dual environments (`https://cv-dev.devops.lab` auto-deployed on push, `https://cv.devops.lab` via manual production promotion) and is publicly accessible at **[cv.amirshirali.com](https://cv.amirshirali.com)** (with live [`/health`](https://cv.amirshirali.com/health) and [`/metrics`](https://cv.amirshirali.com/metrics) endpoints):
+
+<div align="center">
+  <a href="https://cv.amirshirali.com">
+    <img src="assets/live_demo_preview.jpg" width="880" alt="Live deployment preview of devops-lab-platform CV showcase">
+  </a>
+</div>
 
 ## Team & Contributors
 
