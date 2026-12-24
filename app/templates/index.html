@@ -91,10 +91,12 @@
         background-color: var(--bg-canvas);
         background-image:
           radial-gradient(ellipse 75% 50% at 15% 0%, var(--bg-radial-a), transparent 65%),
-          radial-gradient(ellipse 70% 45% at 85% 5%, var(--bg-radial-b), transparent 65%);
+          radial-gradient(ellipse 70% 45% at 85% 5%, var(--bg-radial-b), transparent 65%),
+          radial-gradient(color-mix(in oklab, var(--text-muted) 12%, transparent) 1px, transparent 1px);
+        background-size: 100% 100%, 100% 100%, 28px 28px;
         min-block-size: 100dvh;
-        padding-block: clamp(20px, 3.5vw, 40px);
-        padding-inline: clamp(14px, 3vw, 28px);
+        padding-block: clamp(20px, 3vw, 36px);
+        padding-inline: clamp(14px, 2.5vw, 28px);
         line-height: 1.55;
       }
 
@@ -106,7 +108,7 @@
 
     @layer layout {
       .shell {
-        max-inline-size: 1220px;
+        max-inline-size: 1420px;
         margin-inline: auto;
         display: flex;
         flex-direction: column;
@@ -120,7 +122,7 @@
         align-items: stretch;
       }
 
-      @media (max-width: 920px) {
+      @media (max-width: 1120px) {
         .cv-grid {
           grid-template-columns: 1fr;
         }
@@ -268,11 +270,18 @@
       }
 
       .hero h1 {
-        font-size: clamp(1.45rem, 2.8vw, 2.05rem);
+        font-size: clamp(1.5rem, 2.6vw, 2.15rem);
         font-weight: 800;
         letter-spacing: -0.03em;
         line-height: 1.2;
-        max-inline-size: 26ch;
+        text-wrap: balance;
+      }
+
+      .hero-accent {
+        background: linear-gradient(95deg, var(--accent-sky), var(--accent-violet));
+        -webkit-background-clip: text;
+        background-clip: text;
+        color: transparent;
       }
 
       .pipeline-strip {
@@ -286,14 +295,26 @@
       }
 
       .pipeline-step {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
         font-family: var(--font-mono);
         font-size: 0.72rem;
-        color: var(--text-muted);
+        color: var(--text-secondary);
         padding-block: 4px;
-        padding-inline: 9px;
-        border-radius: 6px;
+        padding-inline: 10px;
+        border-radius: 999px;
         background: var(--surface-1);
         border: 1px solid var(--border-subtle);
+
+        &::before {
+          content: "";
+          inline-size: 6px;
+          block-size: 6px;
+          border-radius: 50%;
+          background: var(--accent-ok);
+          flex-shrink: 0;
+        }
       }
 
       .pipeline-arrow {
@@ -344,8 +365,31 @@
 
       .identity-row {
         display: flex;
-        align-items: flex-start;
-        gap: 16px;
+        align-items: center;
+        gap: 18px;
+      }
+
+      .name-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+
+      .avail-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        font-size: 0.7rem;
+        font-weight: 600;
+        padding-block: 3px;
+        padding-inline: 9px;
+        border-radius: 999px;
+        color: var(--accent-ok);
+        background: color-mix(in oklab, var(--accent-ok) 11%, transparent);
+        border: 1px solid color-mix(in oklab, var(--accent-ok) 32%, transparent);
+        flex-shrink: 0;
       }
 
       .avatar-photo {
@@ -364,12 +408,13 @@
       .identity-text {
         display: flex;
         flex-direction: column;
-        gap: 4px;
+        gap: 5px;
         min-inline-size: 0;
+        flex: 1;
       }
 
       .identity-text h2 {
-        font-size: 1.4rem;
+        font-size: 1.42rem;
         font-weight: 800;
         letter-spacing: -0.025em;
         line-height: 1.2;
@@ -378,7 +423,7 @@
       .role {
         color: var(--card-accent);
         font-weight: 600;
-        font-size: 0.92rem;
+        font-size: 0.855rem;
         line-height: 1.35;
       }
 
@@ -387,9 +432,8 @@
         align-items: center;
         flex-wrap: wrap;
         gap: 6px;
-        font-size: 0.8rem;
+        font-size: 0.775rem;
         color: var(--text-muted);
-        margin-block-start: 2px;
       }
 
       .social-row {
@@ -433,14 +477,20 @@
       }
 
       .kpi {
-        padding-block: 10px;
-        padding-inline: 12px;
+        padding-block: 11px;
+        padding-inline: 14px;
         border-radius: var(--radius-md);
         background: var(--surface-stat);
         border: 1px solid var(--border-subtle);
         display: flex;
         flex-direction: column;
         gap: 2px;
+        transition: border-color 180ms ease, transform 180ms ease;
+
+        &:hover {
+          border-color: color-mix(in oklab, var(--card-accent) 45%, var(--border-subtle));
+          transform: translateY(-1px);
+        }
       }
 
       .kpi-value {
@@ -502,6 +552,11 @@
         background: var(--surface-chip);
         border: 1px solid var(--border-subtle);
         color: var(--text-primary);
+        transition: border-color 160ms ease, background-color 160ms ease;
+
+        &:hover {
+          border-color: color-mix(in oklab, var(--card-accent) 50%, var(--border-subtle));
+        }
       }
 
       .tag-core {
@@ -715,7 +770,7 @@
 
     <section class="hero">
       <div class="hero-eyebrow">Zero-Trust DevOps Showcase</div>
-      <h1>Deux Profils DevOps. Une Plateforme Live.</h1>
+      <h1>Deux Profils DevOps. <span class="hero-accent">Une Plateforme Live.</span></h1>
       <ul class="pipeline-strip" role="list" aria-label="Chaîne CI/CD active">
         <li class="pipeline-step">GitLab CI</li>
         <li class="pipeline-arrow" aria-hidden="true">→</li>
@@ -747,7 +802,10 @@
               decoding="async"
             >
             <div class="identity-text">
-              <h2>Amir Shirali Pour</h2>
+              <div class="name-row">
+                <h2>Amir Shirali Pour</h2>
+                <span class="avail-pill">Disponible</span>
+              </div>
               <p class="role">Ingénieur DevOps · Kubernetes · Terraform · CI/CD · Python · IA</p>
               <p class="availability">Montpellier, France · Stage 14 sem. dès le 08/02/2027 · CDI dès juin 2027</p>
             </div>
@@ -859,7 +917,10 @@
               decoding="async"
             >
             <div class="identity-text">
-              <h2>Lakhdar Nedder Belbia</h2>
+              <div class="name-row">
+                <h2>Lakhdar Nedder Belbia</h2>
+                <span class="avail-pill">Disponible</span>
+              </div>
               <p class="role">Administrateur Système DevOps · Linux · Terraform · Ansible · Docker · K8s</p>
               <p class="availability">Montpellier, France · Stage : 08/02/2027 au 05/05/2027</p>
             </div>
