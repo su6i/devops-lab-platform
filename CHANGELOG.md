@@ -35,6 +35,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Widened the CV showcase layout (`1420px`) with single-line role/availability headers, balanced hero headline gradient accent, passing-stage pipeline pills, availability badges, subtle dot-grid backdrop, and hover micro-interactions in `app/templates/index.html`.
 - Updated Lakhdar's CV studio portrait (`app/static/avatars/lakhdar.jpg`) to the smiling executive edition with matched framing, and synchronized `docs/ARCHITECTURE.md`, `docs/runbooks/cert-rotation.md`, and `docs/runbooks/troubleshooting.md` with the dual-environment `cv` (`cv-dev.devops.lab` / `cv.devops.lab`) deployment and Traefik Swarm routing.
 - Redesigned the CV showcase page (`app/templates/index.html`) with modern layered CSS, studio portrait avatars (`app/static/avatars/`), updated `app/Dockerfile` static packaging, accessible landmarks and focus states, KPI stat cards, vertical experience timelines, CI/CD provenance strip, print styles, and a dark/light theme toggle.
 - Configured dual-environment CV deployment (`cv-dev.devops.lab` auto-deploy on `dev`, manual `cv.devops.lab` promotion on `prod`), declarative Traefik v3 Swarm labels in `playbooks/templates/demo-app-stack.yml.j2` on `traefik-public`, and `cv` Harbor image naming in `app/.gitlab-ci.yml`, `playbooks/deploy-app.yml`, and `inventories/lab/group_vars/all.yml`.
