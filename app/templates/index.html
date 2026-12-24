@@ -361,10 +361,6 @@
         background: var(--surface-chip);
       }
 
-      .avatar-photo.crop-tight {
-        object-position: center 34%;
-      }
-
       .identity-text {
         display: flex;
         flex-direction: column;
@@ -855,7 +851,7 @@
         <header class="card-header">
           <div class="identity-row">
             <img
-              class="avatar-photo crop-tight"
+              class="avatar-photo"
               src="{{ url_for('static', filename='avatars/lakhdar.jpg') }}"
               alt="Lakhdar Nedder Belbia"
               width="84"

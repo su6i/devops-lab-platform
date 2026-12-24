@@ -7,7 +7,7 @@ The `devops.lab` infrastructure uses a two-tier ECDSA P-384 PKI:
 - Offline Root CA (`pki-root`, `10.2.1.25`)
 - Online Intermediate CA (`pki-intermediate`, `10.2.1.21`)
 
-All HTTPS services (`harbor.devops.lab`, `gitlab.devops.lab`, `app-dev.devops.lab`, `grafana.devops.lab`, `prometheus.devops.lab`, `traefik.devops.lab`) share the wildcard certificate (`*.devops.lab` + `devops.lab`) distributed to `/etc/ssl/devops-lab/`.
+All HTTPS services (`harbor.devops.lab`, `gitlab.devops.lab`, `cv-dev.devops.lab`, `cv.devops.lab`, `grafana.devops.lab`, `prometheus.devops.lab`, `traefik.devops.lab`) share the wildcard certificate (`*.devops.lab` + `devops.lab`) distributed to `/etc/ssl/devops-lab/`.
 
 ## Triggers
 
