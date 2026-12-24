@@ -106,8 +106,10 @@ Harbor (`harbor.devops.lab`) acts as the internal container registry with integr
 ## 7. Docker Swarm and Traefik Ingress
 
 - **Cluster:** 3 managers (`swarm-manager01..03`) maintain Raft quorum; 3 workers (`swarm-worker01..03`) run application workloads and ingress routers.
-- **Ingress:** Traefik listens on ports `80/tcp` (HTTP -> HTTPS redirect) and `443/tcp` (TLS termination using intermediate-CA-issued certificates). DNS records for public lab hostnames target `swarm-worker01..03`.
-- **Overlay Isolation:** Each application environment runs on its own overlay network (for example, `app-dev_net` with CIDR `172.30.21.0/24` for `demo-app` listening on container port `8000` with health endpoint `/health`).
+- **Ingress:** Traefik v3 runs on Swarm with `--providers.swarm=true`, `--providers.swarm.exposedbydefault=false`, and `--providers.swarm.network=traefik-public`, listening on ports `80/tcp` (HTTP -> HTTPS redirect) and `443/tcp` (wildcard `*.devops.lab` TLS termination).
+- **Dual-Environment CV Delivery (`cv`):** GitLab CI builds and scans a single immutable image (`harbor.devops.lab/dev/cv@sha256:...`), then deploys via `playbooks/deploy-app.yml` with declarative Traefik Swarm labels on `traefik-public`:
+  - **`dev` (automatic on push to `main`):** stack `cv-dev`, 1 replica, routed to `https://cv-dev.devops.lab` with automated `/health` verification.
+  - **`prod` (manual promotion gate via `when: manual` + `allow_failure: true`):** stack `cv-prod`, 2 replicas with `start-first` zero-downtime rolling updates and automatic rollback, routed to `https://cv.devops.lab`.
 
 ## 8. Observability (Prometheus and Grafana)
 
@@ -130,7 +132,7 @@ A lightweight Python stdio JSON-RPC 2.0 Model Context Protocol (MCP) server unde
 Work is divided into two parallel tracks to minimize merge conflicts and enforce peer review:
 
 - **Track A (Core & Security):** `infra` (DNS, NTP, Ansible control), `pki-root`, `pki-intermediate`, `ecdsa-sk` SSH hardening, Ansible Vault policies, `harbor` + Trivy CVE gate.
-- **Track B (Platform & Delivery):** `gitlab`, `runner01`, `swarm` cluster, `traefik` ingress, Prometheus/Grafana observability stack, `demo-app`, `mcp/` server.
+- **Track B (Platform & Delivery):** `gitlab`, `runner01`, `swarm` cluster, `traefik` ingress, Prometheus/Grafana observability stack, `cv` showcase app (`app/`), `mcp/` server.
 
 Ansible control paths on `infra` mirror team separation (`/srv/ansible/teams/` with groups `team-pki`, `team-harbor`, `team-swarm`, `team-gitlab`, and production deployments under `/srv/ansible/deploiement/prod`).
 
@@ -188,7 +190,7 @@ Headless Linux servers keep `trust_ca_configure_browsers: false` (default) so br
 ```text
 .
 ├── .github/workflows/ci.yml   # GitHub Actions (uv/uvx only): yamllint, ansible-lint, shellcheck, gitleaks, pytest, ruff
-├── app/                       # Demo Flask app, Dockerfile, GitLab CI, and pytest suite
+├── app/                       # CV showcase Flask app, studio avatars, Dockerfile, GitLab CI, and pytest suite
 ├── docs/
 │   ├── ARCHITECTURE.md        # Single source of truth architecture and ADRs
 │   └── runbooks/              # Operational runbooks (PKI rotation, client CA trust, SSH, backup/restore, troubleshooting)

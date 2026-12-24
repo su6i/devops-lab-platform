@@ -16,6 +16,12 @@ systemctl status named
 named-checkconf
 ```
 
+If testing from an external workstation over an SSH SOCKS5 tunnel (for example `127.0.0.1:1080`), route DNS resolution through the tunnel with `--socks5-hostname`:
+
+```bash
+curl -i --socks5-hostname 127.0.0.1:1080 https://cv-dev.devops.lab/health
+```
+
 ## TLS / Certificate Trust Errors
 
 Confirm the root CA is installed in the host trust store and verify the remote chain:
@@ -51,7 +57,7 @@ docker network ls --filter driver=overlay
    - Docker daemon: `<swarm-host>.devops.lab:9323`
    - Harbor: `harbor.devops.lab:8001`
    - GitLab: `gitlab.devops.lab:9090`
-   - `demo-app`: `demo-dev:8000/metrics`
+   - `cv` (`dev` / `prod`): `cv-dev:8000/metrics`, `cv-prod:8000/metrics`
 
 ## Grafana Login or Dashboard Issues
 
